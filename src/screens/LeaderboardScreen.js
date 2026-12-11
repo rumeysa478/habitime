@@ -22,8 +22,9 @@ import {
   calculateChallengeProgress,
 } from '../data/dailyChallenges';
 import { getHabits } from '../services/storage';
+import THEME from '../theme/theme';
 
-export default function LeaderboardScreen({ navigation }) {
+export default function LeaderboardScreen() {
   const [activeTab, setActiveTab] = useState('global'); // 'global' | 'friends'
   const [leaderboardData, setLeaderboardData] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -75,7 +76,7 @@ export default function LeaderboardScreen({ navigation }) {
     try {
       const friend = await addFriend(code);
       setFriendCodeInput('');
-      Alert.alert('Eklendi!', `"${friend.username}" (${friend.friendCode}) arkadaş listenize eklendi!`);
+      Alert.alert('Eklendi', `"${friend.username}" (${friend.friendCode}) arkadaş listenize eklendi.`);
       await loadData();
     } catch (e) {
       Alert.alert('Hata', e.message);
@@ -88,8 +89,8 @@ export default function LeaderboardScreen({ navigation }) {
       const result = await sendPointsToFriend(selectedFriend.id, pointAmount);
       setSendPointModalVisible(false);
       Alert.alert(
-        '🎁 Puan Gönderildi!',
-        `"${result.friendName}" kullanıcısına ${result.sentAmount} puan gönderildi!\nKalan Puanınız: ${result.newTotalScore}`
+        '🎁 Puan Gönderildi',
+        `"${result.friendName}" kullanıcısına ${result.sentAmount} puan gönderildi!\nKalan puanınız: ${result.newTotalScore}`
       );
       await loadData();
     } catch (e) {
@@ -125,17 +126,22 @@ export default function LeaderboardScreen({ navigation }) {
 
         <View style={styles.userInfo}>
           <View style={styles.nameRow}>
-            <Text style={[styles.usernameText, item.isUser && styles.boldUsername]}>
-              {item.username} {item.isUser ? '(Sen)' : ''}
+            <Text
+              style={[styles.usernameText, item.isUser && styles.boldUsername]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {item.username}{item.isUser ? ' (Sen)' : ''}
             </Text>
-            {item.isFriend && <Text style={styles.friendBadge}>Dost</Text>}
+            {item.isFriend && <Text style={styles.friendBadge}>Arkadaş</Text>}
           </View>
 
           {item.isTop10 && (
-            <Text style={styles.top10Badge}>🔥 Üst %10 (Eşit Puan Dahil • 2x)</Text>
+            <View style={styles.top10BadgeWrap}>
+              <Text style={styles.top10Badge}>🔥 Üst %10 (2x Ödül)</Text>
+            </View>
           )}
 
-          {/* Arkadaş Eylemleri: Puan Gönder & Maskotunu Gör */}
           {item.isFriend && (
             <View style={styles.friendActionsRow}>
               <TouchableOpacity
@@ -163,7 +169,7 @@ export default function LeaderboardScreen({ navigation }) {
 
         <View style={styles.scoreContainer}>
           <Text style={styles.scoreText}>{item.score}</Text>
-          <Text style={styles.scoreLabel}>Haftalık Puan</Text>
+          <Text style={styles.scoreLabel}>Puan</Text>
         </View>
       </View>
     );
@@ -173,7 +179,11 @@ export default function LeaderboardScreen({ navigation }) {
     <View style={styles.container}>
       <ScrollView
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#4F46E5']} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[THEME.colors.primary]}
+          />
         }
       >
         {/* Ortak Haftalık Yarışma Kartı */}
@@ -189,7 +199,7 @@ export default function LeaderboardScreen({ navigation }) {
           {challengeProgress && (
             <View style={styles.challengeProgressArea}>
               <View style={styles.challengeProgressLabelRow}>
-                <Text style={styles.challengeProgressLabel}>
+                <Text style={styles.challengeProgressLabel} numberOfLines={1}>
                   Haftalık İlerlemeniz: {challengeProgress.current} / {challengeProgress.target}
                 </Text>
                 <Text style={styles.challengePercentText}>
@@ -209,7 +219,7 @@ export default function LeaderboardScreen({ navigation }) {
           )}
         </View>
 
-        {/* Kullanıcının Canlı Durumu ve Kural 4 Eşit Puanlı %10 Ödülü */}
+        {/* Kullanıcının Canlı Durumu ve %10 Ödülü */}
         <View style={styles.myStandingCard}>
           <View style={styles.standingRow}>
             <View>
@@ -221,12 +231,11 @@ export default function LeaderboardScreen({ navigation }) {
             <View style={styles.standingScoreGroup}>
               <Text style={styles.standingLabel}>HAFTALIK PUAN</Text>
               <Text style={styles.standingScore}>
-                🪙 {leaderboardData?.userEntry?.score || 0}
+                🪙 {leaderboardData?.userEntry?.score ?? leaderboardData?.userScore ?? 0}
               </Text>
             </View>
           </View>
 
-          {/* Kural 4: Eşit Puan Durumunda %10 Bilgisi */}
           <View
             style={[
               styles.rewardBanner,
@@ -237,15 +246,15 @@ export default function LeaderboardScreen({ navigation }) {
           >
             <Text style={styles.rewardBannerText}>
               {leaderboardData?.isTop10Percent
-                ? `🏆 Tebrikler! Üst %10 dilimdesiniz (Eşik Puan: ${leaderboardData.cutoffScore}). Eşit puan kuralı gereğince yarın tüm zorunlu görevlerde 2x Puan avantajınız aktiftir!`
-                : `📊 Üst %10 eşiği şu an ${leaderboardData?.cutoffScore || 0} puandır. Eşit puan alan herkes 2x kazanır! Kanıt ekleyip puanınızı yükseltin.`}
+                ? `🏆 Tebrikler! Üst %10 dilimdesiniz (Eşik: ${leaderboardData.cutoffScore} puan). Yarın tüm zorunlu görevlerde 2x puan avantajınız aktif olacak!`
+                : `📊 Üst %10 eşiği şu an ${leaderboardData?.cutoffScore || 0} puandır. Sınır puanına eşit olan herkes 2x puan kazanır!`}
             </Text>
           </View>
 
           {profile?.isDoublePointsActiveToday && (
             <View style={styles.doublePointsActiveBadge}>
               <Text style={styles.doublePointsActiveText}>
-                🔥 2x PUAN ÇARPANI BUGÜN AKTİF! (Zorunlu kanıtlar çift puan kazandırır)
+                🔥 2x Puan Çarpanı Bugün Aktif (Zorunlu kanıtlar çift puan kazandırır)
               </Text>
             </View>
           )}
@@ -254,7 +263,7 @@ export default function LeaderboardScreen({ navigation }) {
         {/* Arkadaş Bağlantısı ve Davet Kodu */}
         <View style={styles.socialCard}>
           <View style={styles.myCodeRow}>
-            <Text style={styles.myCodeLabel}>Senin Arkadaş Kodun:</Text>
+            <Text style={styles.myCodeLabel}>Arkadaş Davet Kodunuz:</Text>
             <TouchableOpacity
               style={styles.codePill}
               onPress={() => {
@@ -271,8 +280,8 @@ export default function LeaderboardScreen({ navigation }) {
           <View style={styles.addFriendRow}>
             <TextInput
               style={styles.friendInput}
-              placeholder="Arkadaş kodu gir (örn: HAB-DNZ1)..."
-              placeholderTextColor="#94A3B8"
+              placeholder="Arkadaş kodu girin (örn. HAB-DNZ1)"
+              placeholderTextColor={THEME.colors.textMuted}
               value={friendCodeInput}
               onChangeText={setFriendCodeInput}
               autoCapitalize="characters"
@@ -283,7 +292,7 @@ export default function LeaderboardScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Sekme Seçici: Genel vs Arkadaşlar */}
+        {/* Sekme Seçici */}
         <View style={styles.tabsContainer}>
           <TouchableOpacity
             style={[styles.tabButton, activeTab === 'global' && styles.tabButtonActive]}
@@ -373,8 +382,8 @@ export default function LeaderboardScreen({ navigation }) {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              🪴 {viewedFriendWidget?.username}'in Maskotu
+            <Text style={styles.modalTitle} numberOfLines={2}>
+              🪴 {viewedFriendWidget?.username} • Maskot Durumu
             </Text>
 
             <View style={styles.friendWidgetCenter}>
@@ -385,15 +394,15 @@ export default function LeaderboardScreen({ navigation }) {
                 {viewedFriendWidget?.widgetStatus?.label || 'Gelişiyor 🌿'}
               </Text>
               <Text style={styles.friendWidgetHealth}>
-                Can Seviyesi: %{viewedFriendWidget?.widgetStatus?.health || 50}
+                Sağlık Durumu: %{viewedFriendWidget?.widgetStatus?.health || 50}
               </Text>
               <Text style={styles.friendWidgetHint}>
-                Arkadaşınız düzenli su içerek maskotunu gün be gün büyütüyor!
+                Arkadaşınız alışkanlıklarını düzenli doğrulayarak maskotunu gün be gün büyütüyor!
               </Text>
             </View>
 
             <TouchableOpacity
-              style={styles.modalSaveBtn}
+              style={styles.modalCloseFullBtn}
               onPress={() => setWidgetModalVisible(false)}
             >
               <Text style={styles.modalSaveText}>Kapat</Text>
@@ -408,14 +417,15 @@ export default function LeaderboardScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.canvas,
   },
   challengeCard: {
-    backgroundColor: '#312E81',
-    margin: 16,
-    borderRadius: 18,
+    backgroundColor: '#0F172A',
+    margin: THEME.spacing.gutter,
+    marginBottom: 12,
+    borderRadius: THEME.radii.card,
     padding: 16,
-    elevation: 3,
+    ...THEME.shadows.card,
   },
   challengeHeader: {
     flexDirection: 'row',
@@ -427,6 +437,7 @@ const styles = StyleSheet.create({
   },
   challengeTitleGroup: {
     flex: 1,
+    flexShrink: 1,
   },
   challengeTitle: {
     color: '#FFFFFF',
@@ -434,24 +445,28 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   challengeDesc: {
-    color: '#C7D2FE',
+    color: '#CBD5E1',
     fontSize: 12,
-    marginTop: 2,
-    lineHeight: 16,
+    marginTop: 3,
+    lineHeight: 17,
   },
   challengeProgressArea: {
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.15)',
+    borderTopColor: 'rgba(255, 255, 255, 0.14)',
   },
   challengeProgressLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
   },
   challengeProgressLabel: {
-    color: '#E0E7FF',
+    flex: 1,
+    flexShrink: 1,
+    color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -461,27 +476,28 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   challengeProgressBg: {
-    height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 3,
+    height: 7,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: THEME.radii.pill,
     overflow: 'hidden',
   },
   challengeProgressFill: {
     height: '100%',
     backgroundColor: '#38BDF8',
-    borderRadius: 3,
+    borderRadius: THEME.radii.pill,
   },
   challengeProgressFillDone: {
     backgroundColor: '#10B981',
   },
   myStandingCard: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
+    backgroundColor: THEME.colors.surface,
+    marginHorizontal: THEME.spacing.gutter,
     marginBottom: 12,
-    borderRadius: 16,
+    borderRadius: THEME.radii.card,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   standingRow: {
     flexDirection: 'row',
@@ -492,12 +508,12 @@ const styles = StyleSheet.create({
   standingLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
+    color: THEME.colors.textMuted,
   },
   standingRank: {
     fontSize: 22,
-    fontWeight: '900',
-    color: '#4F46E5',
+    fontWeight: '800',
+    color: THEME.colors.primary,
     marginTop: 2,
   },
   standingScoreGroup: {
@@ -506,75 +522,77 @@ const styles = StyleSheet.create({
   standingScore: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
     marginTop: 2,
   },
   rewardBanner: {
-    padding: 10,
-    borderRadius: 10,
+    padding: 12,
+    borderRadius: THEME.radii.input,
     marginTop: 4,
   },
   rewardBannerSuccess: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: THEME.colors.status.warningBg,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: THEME.colors.status.warningBorder,
   },
   rewardBannerNormal: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: THEME.colors.surfaceMuted,
   },
   rewardBannerText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1E293B',
-    lineHeight: 16,
+    color: THEME.colors.textPrimary,
+    lineHeight: 17,
   },
   doublePointsActiveBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: THEME.colors.status.successBg,
     borderWidth: 1,
-    borderColor: '#86EFAC',
-    borderRadius: 8,
-    padding: 8,
+    borderColor: THEME.colors.status.successBorder,
+    borderRadius: THEME.radii.input,
+    padding: 9,
     marginTop: 8,
     alignItems: 'center',
   },
   doublePointsActiveText: {
-    color: '#15803D',
-    fontWeight: '800',
+    color: THEME.colors.status.successText,
+    fontWeight: '700',
     fontSize: 12,
+    textAlign: 'center',
   },
   socialCard: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
+    backgroundColor: THEME.colors.surface,
+    marginHorizontal: THEME.spacing.gutter,
     marginBottom: 12,
-    borderRadius: 16,
+    borderRadius: THEME.radii.card,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   myCodeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 10,
   },
   myCodeLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#334155',
+    color: THEME.colors.textSecondary,
   },
   codePill: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: THEME.colors.primaryLight,
     paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
+    paddingVertical: 5,
+    borderRadius: THEME.radii.pill,
   },
   codePillText: {
-    color: '#4F46E5',
+    color: THEME.colors.primary,
     fontWeight: '800',
     fontSize: 13,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   addFriendRow: {
     flexDirection: 'row',
@@ -582,232 +600,247 @@ const styles = StyleSheet.create({
   },
   friendInput: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    minWidth: 0,
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 9,
     fontSize: 13,
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
   },
   addFriendBtn: {
-    backgroundColor: '#FFD166',
-    paddingHorizontal: 16,
+    backgroundColor: THEME.colors.primary,
+    paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
     justifyContent: 'center',
     alignItems: 'center',
+    flexShrink: 0,
   },
   addFriendBtnText: {
-    color: '#FF8500',
-    fontWeight: '900',
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 13,
   },
   tabsContainer: {
     flexDirection: 'row',
-    marginHorizontal: 16,
+    marginHorizontal: THEME.spacing.gutter,
     marginBottom: 12,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 9999,
+    backgroundColor: THEME.colors.surface,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+    borderRadius: THEME.radii.pill,
     padding: 4,
     gap: 6,
   },
   tabButton: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
     alignItems: 'center',
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
   },
   tabButtonActive: {
-    backgroundColor: '#00C2CB',
-    elevation: 2,
+    backgroundColor: THEME.colors.primary,
   },
   tabText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: '#64748B',
+    fontWeight: '700',
+    color: THEME.colors.textMuted,
   },
   tabTextActive: {
-    color: '#000000',
-    fontWeight: '900',
+    color: '#FFFFFF',
   },
   listSection: {
-    marginHorizontal: 16,
+    marginHorizontal: THEME.spacing.gutter,
     paddingBottom: 40,
   },
   rankCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-    borderRadius: 20,
+    backgroundColor: THEME.colors.surface,
+    padding: 12,
+    borderRadius: THEME.radii.container,
     marginBottom: 10,
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+    gap: 8,
   },
   userRankCard: {
-    borderColor: '#00C2CB',
-    borderWidth: 2.5,
-    backgroundColor: '#F0FDFA',
+    borderColor: THEME.colors.primary,
+    borderWidth: 1.5,
+    backgroundColor: THEME.colors.water.card,
   },
   rankNumContainer: {
-    width: 32,
+    width: 30,
     alignItems: 'center',
+    flexShrink: 0,
   },
   rankNumText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
-    color: '#64748B',
+    color: THEME.colors.textSecondary,
   },
   medalText: {
-    fontSize: 18,
+    fontSize: 19,
   },
   avatarCircle: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: '#EEF2FF',
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    flexShrink: 0,
   },
   avatarText: {
-    fontSize: 18,
+    fontSize: 19,
   },
   userInfo: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
   },
   usernameText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#1E293B',
+    fontWeight: '700',
+    color: THEME.colors.textPrimary,
+    flexShrink: 1,
   },
   boldUsername: {
     fontWeight: '800',
-    color: '#4F46E5',
+    color: THEME.colors.primary,
   },
   friendBadge: {
-    backgroundColor: '#FEF3C7',
-    color: '#B45309',
+    backgroundColor: THEME.colors.status.warningBg,
+    color: THEME.colors.status.warningText,
     fontSize: 10,
     fontWeight: '700',
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
+  },
+  top10BadgeWrap: {
+    marginTop: 4,
+    alignSelf: 'flex-start',
   },
   top10Badge: {
-    fontSize: 11,
-    color: '#7C2D12',
-    backgroundColor: '#FB923C',
-    fontWeight: '900',
+    fontSize: 10,
+    color: THEME.colors.status.bonusText,
+    backgroundColor: THEME.colors.status.bonusBg,
+    fontWeight: '800',
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 9999,
-    alignSelf: 'flex-start',
-    marginTop: 4,
+    paddingVertical: 2,
+    borderRadius: THEME.radii.pill,
   },
   friendActionsRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 6,
     marginTop: 8,
   },
   friendActionBtn: {
-    backgroundColor: '#FFD166',
+    backgroundColor: THEME.colors.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
   },
   friendActionBtnText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: '#FF8500',
+    fontWeight: '700',
+    color: THEME.colors.primary,
   },
   widgetSeeBtn: {
-    backgroundColor: '#A8F368',
-    borderRadius: 9999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: THEME.colors.living.container,
   },
   widgetSeeBtnText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: '#000000',
+    fontWeight: '700',
+    color: THEME.colors.living.text,
   },
   scoreContainer: {
     alignItems: 'flex-end',
+    flexShrink: 0,
+    marginLeft: 4,
   },
   scoreText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#000000',
+    fontSize: 15,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
   },
   scoreLabel: {
     fontSize: 10,
-    color: '#94A3B8',
+    color: THEME.colors.textMuted,
+    fontWeight: '600',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
     padding: 20,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
     marginBottom: 6,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: '#64748B',
-    marginBottom: 16,
+    color: THEME.colors.textSecondary,
+    marginBottom: 14,
     lineHeight: 18,
   },
   pointPresetsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 14,
   },
   presetChip: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    minWidth: 68,
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    paddingVertical: 8,
-    borderRadius: 10,
+    borderColor: THEME.colors.border,
+    paddingVertical: 9,
+    borderRadius: THEME.radii.pill,
     alignItems: 'center',
   },
   presetChipActive: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
+    backgroundColor: THEME.colors.primary,
+    borderColor: THEME.colors.primary,
   },
   presetChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#334155',
+    color: THEME.colors.textSecondary,
   },
   presetChipTextActive: {
     color: '#FFFFFF',
   },
   balanceNote: {
     fontSize: 12,
-    color: '#D97706',
+    color: THEME.colors.status.warningText,
     fontWeight: '700',
     marginBottom: 16,
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: 10,
   },
@@ -816,15 +849,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   modalCancelText: {
-    color: '#64748B',
+    color: THEME.colors.textMuted,
     fontWeight: '600',
   },
   modalSaveBtn: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: THEME.colors.primary,
     paddingVertical: 10,
     paddingHorizontal: 20,
-    borderRadius: 10,
+    borderRadius: THEME.radii.pill,
     alignItems: 'center',
+  },
+  modalCloseFullBtn: {
+    backgroundColor: THEME.colors.primary,
+    paddingVertical: 12,
+    borderRadius: THEME.radii.pill,
+    alignItems: 'center',
+    marginTop: 8,
   },
   modalSaveText: {
     color: '#FFFFFF',
@@ -832,29 +872,29 @@ const styles = StyleSheet.create({
   },
   friendWidgetCenter: {
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: 14,
   },
   friendWidgetAvatar: {
-    fontSize: 54,
+    fontSize: 52,
     marginBottom: 8,
   },
   friendWidgetStage: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
     marginBottom: 4,
   },
   friendWidgetHealth: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#10B981',
+    color: THEME.colors.living.accent,
     marginBottom: 8,
   },
   friendWidgetHint: {
     fontSize: 12,
-    color: '#64748B',
+    color: THEME.colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 16,
-    paddingHorizontal: 16,
+    lineHeight: 17,
+    paddingHorizontal: 12,
   },
 });

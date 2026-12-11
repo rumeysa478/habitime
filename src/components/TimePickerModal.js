@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
+import THEME from '../theme/theme';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
@@ -25,7 +26,6 @@ export default function TimePickerModal({
     if (initialTime && initialTime.includes(':')) {
       const [h, m] = initialTime.split(':');
       setSelectedHour(h.padStart(2, '0'));
-      // En yakın 5'lik dakikaya yuvarla
       const roundedMin = Math.round(parseInt(m || '0', 10) / 5) * 5;
       const minStr = String(Math.min(55, roundedMin)).padStart(2, '0');
       setSelectedMinute(MINUTES.includes(minStr) ? minStr : '00');
@@ -43,7 +43,9 @@ export default function TimePickerModal({
         <View style={styles.modalCard}>
           {/* Başlık */}
           <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.title} numberOfLines={2}>
+              {title}
+            </Text>
             <Text style={styles.selectedDisplay}>
               ⏰ {selectedHour}:{selectedMinute}
             </Text>
@@ -130,50 +132,53 @@ export default function TimePickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.7)',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
     width: '100%',
     maxWidth: 380,
+    maxHeight: '85%',
     padding: 20,
     elevation: 8,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: THEME.colors.border,
     paddingBottom: 12,
   },
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#64748B',
+    color: THEME.colors.textSecondary,
     marginBottom: 4,
+    textAlign: 'center',
   },
   selectedDisplay: {
     fontSize: 28,
-    fontWeight: '900',
-    color: '#4F46E5',
+    fontWeight: '800',
+    color: THEME.colors.primary,
     letterSpacing: 1,
   },
   pickersContainer: {
     flexDirection: 'row',
-    height: 220,
+    height: 210,
     gap: 8,
   },
   column: {
     flex: 1,
+    minWidth: 0,
   },
   columnHeader: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: THEME.colors.textMuted,
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -185,57 +190,60 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
     justifyContent: 'center',
+    paddingBottom: 6,
   },
   timeChip: {
-    width: 42,
-    height: 38,
+    width: 40,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: THEME.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   timeChipSelected: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
+    backgroundColor: THEME.colors.primary,
+    borderColor: THEME.colors.primary,
   },
   timeChipText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#334155',
+    color: THEME.colors.textPrimary,
   },
   timeChipTextSelected: {
     color: '#FFFFFF',
   },
   divider: {
     width: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 10,
+    backgroundColor: THEME.colors.border,
+    marginVertical: 8,
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
+    alignItems: 'center',
     gap: 10,
-    marginTop: 18,
+    marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: THEME.colors.border,
   },
   cancelBtn: {
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
   cancelText: {
-    color: '#64748B',
+    color: THEME.colors.textMuted,
     fontWeight: '600',
     fontSize: 14,
   },
   confirmBtn: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: THEME.colors.primary,
     paddingVertical: 10,
     paddingHorizontal: 20,
-    borderRadius: 12,
+    borderRadius: THEME.radii.pill,
   },
   confirmText: {
     color: '#FFFFFF',

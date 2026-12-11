@@ -11,6 +11,7 @@ import CameraProofScreen from './src/screens/CameraProofScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import WidgetShopScreen from './src/screens/WidgetShopScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import THEME from './src/theme/theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -18,21 +19,22 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Stack.Navigator
           initialRouteName="Home"
           screenOptions={{
             headerStyle: {
-              backgroundColor: '#4F46E5',
+              backgroundColor: THEME.colors.surface,
             },
-            headerTintColor: '#FFFFFF',
+            headerTintColor: THEME.colors.textPrimary,
             headerTitleStyle: {
               fontWeight: '700',
-              fontSize: 18,
+              fontSize: 17,
+              color: THEME.colors.textPrimary,
             },
-            headerShadowVisible: false,
+            headerShadowVisible: true,
             contentStyle: {
-              backgroundColor: '#F8FAFC',
+              backgroundColor: THEME.colors.canvas,
             },
           }}
         >
@@ -40,7 +42,7 @@ export default function App() {
             name="Home"
             component={HomeScreen}
             options={{
-              title: '⏰ Habitime',
+              headerShown: false,
             }}
           />
           <Stack.Screen
@@ -63,7 +65,7 @@ export default function App() {
             name="Profile"
             component={ProfileScreen}
             options={{
-              title: '👤 Profil & Su Hedefi',
+              title: 'Profil & Su Hedefi',
               headerBackTitle: 'Geri',
             }}
           />
@@ -71,7 +73,7 @@ export default function App() {
             name="Leaderboard"
             component={LeaderboardScreen}
             options={{
-              title: '🏆 Günlük Yarışma & Skor',
+              title: 'Haftalık Yarışma & Skor',
               headerBackTitle: 'Geri',
             }}
           />
@@ -79,7 +81,7 @@ export default function App() {
             name="WidgetShop"
             component={WidgetShopScreen}
             options={{
-              title: '🪴 Yaşayan Maskot Pazarı',
+              title: 'Yaşayan Maskot Pazarı',
               headerBackTitle: 'Geri',
             }}
           />

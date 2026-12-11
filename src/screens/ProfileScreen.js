@@ -15,6 +15,7 @@ import {
   updateUserProfile,
   calculateRecommendedWater,
 } from '../services/userService';
+import THEME from '../theme/theme';
 
 const AVATARS = ['🌟', '💧', '🌿', '🚀', '🎯', '🌸', '⚡', '🧸', '🌊', '👑'];
 
@@ -44,7 +45,6 @@ export default function ProfileScreen({ navigation }) {
     });
   }, []);
 
-  // Yaş, boy veya kilo değiştikçe önerilen suyu dinamik hesapla
   const recommendedWater = calculateRecommendedWater(weight, age, height);
 
   const handleApplyRecommended = () => {
@@ -83,7 +83,10 @@ export default function ProfileScreen({ navigation }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Avatar Seçimi */}
         <View style={styles.avatarSection}>
           <View style={styles.currentAvatarCircle}>
@@ -105,13 +108,14 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         {/* Kullanıcı Adı */}
-        <View style={styles.formGroup}>
+        <View style={styles.sectionCard}>
           <Text style={styles.label}>Kullanıcı Adı</Text>
           <TextInput
             style={styles.input}
             value={username}
             onChangeText={setUsername}
             placeholder="Kullanıcı adınız..."
+            placeholderTextColor={THEME.colors.textMuted}
             maxLength={30}
           />
         </View>
@@ -119,20 +123,24 @@ export default function ProfileScreen({ navigation }) {
         {/* Arkadaş Kodu & Puan Bilgisi */}
         <View style={styles.infoCardsRow}>
           <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Arkadaş Davet Kodun</Text>
-            <Text style={styles.infoValue}>{friendCode}</Text>
+            <Text style={styles.infoLabel}>Arkadaş Davet Kodunuz</Text>
+            <Text style={styles.infoValue} numberOfLines={1} adjustsFontSizeToFit>
+              {friendCode || '—'}
+            </Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Toplam Skor</Text>
-            <Text style={styles.infoValueScore}>🪙 {totalScore}</Text>
+            <Text style={styles.infoLabel}>Toplam Puan</Text>
+            <Text style={styles.infoValueScore} numberOfLines={1} adjustsFontSizeToFit>
+              🪙 {totalScore}
+            </Text>
           </View>
         </View>
 
-        {/* KİŞİSEL BİLGİLER (İSTEĞE BAĞLI) */}
+        {/* Kişisel Bilgiler */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>📋 Kişisel Bilgiler (İsteğe Bağlı)</Text>
           <Text style={styles.sectionSubtitle}>
-            EFSA ve WHO standartlarına uygun günlük su hedefinizi otomatik hesaplamak için bu bilgileri girebilirsiniz:
+            EFSA ve WHO rehberlerine uygun önerilen günlük su hedefinizi hesaplamak için bu bilgileri girebilirsiniz:
           </Text>
 
           <View style={styles.rowInputs}>
@@ -143,6 +151,7 @@ export default function ProfileScreen({ navigation }) {
                 value={age}
                 onChangeText={(t) => setAge(t.replace(/[^0-9]/g, ''))}
                 placeholder="25"
+                placeholderTextColor={THEME.colors.textMuted}
                 keyboardType="numeric"
                 maxLength={3}
               />
@@ -155,6 +164,7 @@ export default function ProfileScreen({ navigation }) {
                 value={height}
                 onChangeText={(t) => setHeight(t.replace(/[^0-9]/g, ''))}
                 placeholder="175"
+                placeholderTextColor={THEME.colors.textMuted}
                 keyboardType="numeric"
                 maxLength={3}
               />
@@ -167,18 +177,18 @@ export default function ProfileScreen({ navigation }) {
                 value={weight}
                 onChangeText={(t) => setWeight(t.replace(/[^0-9.]/g, ''))}
                 placeholder="70"
+                placeholderTextColor={THEME.colors.textMuted}
                 keyboardType="numeric"
                 maxLength={4}
               />
             </View>
           </View>
 
-          {/* Dinamik Öneri Kutusu */}
           <View style={styles.calcBox}>
             <View style={styles.calcLeft}>
-              <Text style={styles.calcTitle}>Bilimsel Önerilen Su Hedefi:</Text>
+              <Text style={styles.calcTitle}>Önerilen Günlük Su Hedefi</Text>
               <Text style={styles.calcReference}>
-                Kilo başına ~33 ml/kg formülüne dayanır.
+                Kilo başına ~33 ml/kg referansına dayanır.
               </Text>
             </View>
             <View style={styles.calcRight}>
@@ -193,11 +203,11 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Günlük Hedef Litre (Özelleştirilebilir) */}
-        <View style={styles.formGroup}>
+        {/* Günlük Hedef Litre */}
+        <View style={styles.sectionCard}>
           <Text style={styles.label}>💧 Günlük Su Hedefiniz (Litre)</Text>
           <Text style={styles.helperText}>
-            Önerilen değeri kullanabilir veya dilediğiniz gibi değiştirebilirsiniz:
+            Önerilen değeri kullanabilir veya dilediğiniz gibi düzenleyebilirsiniz:
           </Text>
 
           <View style={styles.litersInputRow}>
@@ -230,33 +240,41 @@ export default function ProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.canvas,
   },
   scrollContent: {
-    padding: 18,
+    padding: THEME.spacing.gutter,
     paddingBottom: 40,
   },
   avatarSection: {
     alignItems: 'center',
-    marginBottom: 20,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
+    padding: 18,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   currentAvatarCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 9999,
-    backgroundColor: '#000000',
+    width: 78,
+    height: 78,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.primaryLight,
+    borderWidth: 2,
+    borderColor: THEME.colors.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
   currentAvatarText: {
-    fontSize: 42,
+    fontSize: 40,
   },
   avatarHint: {
     fontSize: 13,
-    color: '#000000',
-    marginBottom: 10,
-    fontWeight: '800',
+    color: THEME.colors.textPrimary,
+    marginBottom: 12,
+    fontWeight: '700',
   },
   avatarsRow: {
     flexDirection: 'row',
@@ -265,93 +283,94 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   avatarChoice: {
-    width: 44,
-    height: 44,
-    borderRadius: 9999,
-    backgroundColor: '#F1F5F9',
+    width: 42,
+    height: 42,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
   avatarChoiceSelected: {
-    borderWidth: 2.5,
-    borderColor: '#00C2CB',
-    backgroundColor: '#CCFBF1',
+    borderColor: THEME.colors.primary,
+    backgroundColor: THEME.colors.primaryLight,
   },
   avatarChoiceText: {
     fontSize: 20,
   },
-  formGroup: {
-    marginBottom: 18,
-  },
   label: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
     marginBottom: 6,
   },
   helperText: {
     fontSize: 12,
-    color: '#64748B',
-    marginBottom: 8,
+    color: THEME.colors.textMuted,
+    marginBottom: 10,
+    lineHeight: 17,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 12,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 15,
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
   },
   infoCardsRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 18,
+    marginBottom: 14,
   },
   infoCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    borderRadius: 12,
+    backgroundColor: THEME.colors.surface,
+    padding: 14,
+    borderRadius: THEME.radii.container,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   infoLabel: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
+    fontWeight: '700',
+    color: THEME.colors.textMuted,
   },
   infoValue: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#4F46E5',
-    marginTop: 2,
+    color: THEME.colors.primary,
+    marginTop: 4,
   },
   infoValueScore: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#D97706',
-    marginTop: 2,
+    color: THEME.colors.status.warningText,
+    marginTop: 4,
   },
   sectionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 18,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
+    padding: THEME.spacing.cardPadding,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
     marginBottom: 4,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#64748B',
-    lineHeight: 16,
+    color: THEME.colors.textMuted,
+    lineHeight: 17,
     marginBottom: 14,
   },
   rowInputs: {
@@ -361,67 +380,70 @@ const styles = StyleSheet.create({
   },
   smallInputGroup: {
     flex: 1,
+    minWidth: 0,
   },
   smallLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#475569',
+    color: THEME.colors.textSecondary,
     marginBottom: 4,
   },
   smallInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
     fontSize: 14,
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
     textAlign: 'center',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   calcBox: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: THEME.colors.living.card,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 12,
+    borderColor: THEME.colors.living.border,
+    borderRadius: THEME.radii.container,
     padding: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
   },
   calcLeft: {
     flex: 1,
-    marginRight: 8,
+    flexShrink: 1,
   },
   calcTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#166534',
+    color: THEME.colors.living.text,
   },
   calcReference: {
-    fontSize: 10,
-    color: '#15803D',
+    fontSize: 11,
+    color: THEME.colors.living.accent,
     marginTop: 2,
   },
   calcRight: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   calcValue: {
     fontSize: 18,
-    fontWeight: '900',
-    color: '#166534',
+    fontWeight: '800',
+    color: THEME.colors.living.text,
   },
   applyBtn: {
-    backgroundColor: '#16A34A',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: THEME.colors.living.accent,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: THEME.radii.pill,
     marginTop: 4,
   },
   applyBtnText: {
     color: '#FFFFFF',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
   litersInputRow: {
@@ -430,37 +452,37 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   litersInput: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 18,
     fontWeight: '800',
-    color: '#4F46E5',
+    color: THEME.colors.primary,
     width: 100,
     textAlign: 'center',
   },
   litersSuffix: {
     fontSize: 14,
-    color: '#64748B',
+    color: THEME.colors.textSecondary,
     fontWeight: '600',
   },
   saveButton: {
-    backgroundColor: '#FFD166',
-    borderRadius: 9999,
-    paddingVertical: 16,
+    backgroundColor: THEME.colors.primary,
+    borderRadius: THEME.radii.pill,
+    paddingVertical: 15,
     alignItems: 'center',
-    elevation: 3,
+    elevation: 2,
+    marginTop: 4,
   },
   saveButtonDisabled: {
     opacity: 0.6,
   },
   saveButtonText: {
-    color: '#FF8500',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 0.3,
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
 });

@@ -13,17 +13,17 @@ import {
   unlockWidget,
   setActiveWidget,
 } from '../services/userService';
+import THEME from '../theme/theme';
 
-export default function WidgetShopScreen({ navigation }) {
+export default function WidgetShopScreen() {
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     try {
       const p = await getUserProfile();
       setProfile(p);
-    } finally {
-      setLoading(false);
+    } catch (e) {
+      console.error('Widget mağazası yüklenemedi:', e);
     }
   };
 
@@ -41,11 +41,11 @@ export default function WidgetShopScreen({ navigation }) {
     if (isUnlocked) {
       const updated = await setActiveWidget(tier.id);
       setProfile(updated);
-      Alert.alert('Başarılı', `"${tier.name}" aktif widget olarak ayarlandı!`);
+      Alert.alert('Başarılı', `"${tier.name}" aktif maskot olarak ayarlandı.`);
     } else {
       Alert.alert(
-        'Widget Kilidi Aç',
-        `"${tier.name}" için ${tier.cost} puan harcamak istiyor musunuz? (Mevcut Puanınız: ${profile?.totalScore || 0})`,
+        'Maskot Kilidini Aç',
+        `"${tier.name}" için ${tier.cost} puan harcamak istiyor musunuz? (Mevcut puanınız: ${profile?.totalScore || 0})`,
         [
           { text: 'Vazgeç', style: 'cancel' },
           {
@@ -56,7 +56,7 @@ export default function WidgetShopScreen({ navigation }) {
                 setProfile(updated);
                 Alert.alert(
                   '🎉 Tebrikler!',
-                  `"${tier.name}" kilidi açıldı ve aktif yapıldı!`
+                  `"${tier.name}" kilidi açıldı ve aktif edildi!`
                 );
               } catch (e) {
                 Alert.alert('İşlem Başarısız', e.message);
@@ -72,14 +72,17 @@ export default function WidgetShopScreen({ navigation }) {
     const isUnlocked =
       item.cost === 0 || (profile?.unlockedWidgets || []).includes(item.id);
     const isActive = profile?.activeWidgetId === item.id;
+    const isWater = item.themeType === 'water';
 
     return (
       <View style={[styles.card, isActive && styles.cardActive]}>
         <View style={styles.cardHeader}>
           <View style={styles.titleGroup}>
-            <Text style={styles.tierName}>{item.name}</Text>
-            <Text style={styles.tierType}>
-              {item.themeType === 'water' ? '💧 Çiçek Sulama' : '🧸 Şifa Maskotu'}
+            <Text style={styles.tierName} numberOfLines={2}>
+              {item.name}
+            </Text>
+            <Text style={[styles.tierType, isWater ? styles.tierTypeWater : styles.tierTypeHealth]}>
+              {isWater ? '💧 Çiçek Sulama' : '🧸 Şifa Maskotu'}
             </Text>
           </View>
 
@@ -97,7 +100,7 @@ export default function WidgetShopScreen({ navigation }) {
           {item.stages.map((stage, idx) => (
             <View key={idx} style={styles.stagePreviewItem}>
               <Text style={styles.stageIcon}>{stage.icon}</Text>
-              <Text style={styles.stageName} numberOfLines={1}>
+              <Text style={styles.stageName} numberOfLines={2} ellipsizeMode="tail">
                 {stage.label}
               </Text>
             </View>
@@ -112,7 +115,7 @@ export default function WidgetShopScreen({ navigation }) {
             !isUnlocked && styles.unlockBtn,
           ]}
           onPress={() => handleSelectOrUnlock(item)}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
           <Text
             style={[
@@ -122,10 +125,10 @@ export default function WidgetShopScreen({ navigation }) {
             ]}
           >
             {isActive
-              ? '✓ Şu An Aktif'
+              ? '✓ Aktif Maskot'
               : isUnlocked
-              ? 'Bu Maskotu Seç'
-              : `🔓 ${item.cost} Puanla Kilidi Aç`}
+              ? 'Kullan'
+              : `🔓 ${item.cost} Puanla Aç`}
           </Text>
         </TouchableOpacity>
       </View>
@@ -136,7 +139,7 @@ export default function WidgetShopScreen({ navigation }) {
     <View style={styles.container}>
       {/* Üst Bakiye Başlığı */}
       <View style={styles.balanceHeader}>
-        <View>
+        <View style={styles.balanceLeft}>
           <Text style={styles.balanceLabel}>Toplam Puanınız</Text>
           <Text style={styles.balanceAmount}>🪙 {profile?.totalScore || 0} Puan</Text>
         </View>
@@ -158,18 +161,23 @@ export default function WidgetShopScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.canvas,
   },
   balanceHeader: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: '#0F172A',
     paddingHorizontal: 20,
     paddingVertical: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
+  },
+  balanceLeft: {
+    flex: 1,
+    flexShrink: 1,
   },
   balanceLabel: {
-    color: '#C7D2FE',
+    color: '#94A3B8',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -180,112 +188,122 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   balanceHint: {
-    color: '#E0E7FF',
+    color: '#CBD5E1',
     fontSize: 11,
-    maxWidth: 160,
+    flexShrink: 1,
+    maxWidth: 165,
     textAlign: 'right',
+    lineHeight: 16,
   },
   listContent: {
-    padding: 16,
+    padding: THEME.spacing.gutter,
     paddingBottom: 40,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 28,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    elevation: 2,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   cardActive: {
-    borderColor: '#00C2CB',
-    borderWidth: 2.5,
-    backgroundColor: '#F0FDFA',
+    borderColor: THEME.colors.living.accent,
+    borderWidth: 2,
+    backgroundColor: THEME.colors.living.card,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 8,
     marginBottom: 8,
   },
   titleGroup: {
     flex: 1,
+    flexShrink: 1,
   },
   tierName: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#000000',
+    fontSize: 17,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
   },
   tierType: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#00C2CB',
-    marginTop: 2,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 3,
+  },
+  tierTypeWater: {
+    color: THEME.colors.primary,
+  },
+  tierTypeHealth: {
+    color: '#6366F1',
   },
   costBadge: {
-    backgroundColor: '#FFD166',
-    paddingHorizontal: 12,
+    backgroundColor: THEME.colors.status.warningBg,
+    paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
+    flexShrink: 0,
   },
   costText: {
-    color: '#FF8500',
+    color: THEME.colors.status.warningText,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   description: {
     fontSize: 13,
-    color: '#475569',
+    color: THEME.colors.textSecondary,
     marginBottom: 12,
     lineHeight: 18,
-    fontWeight: '600',
   },
   stagesStrip: {
     flexDirection: 'row',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 20,
+    backgroundColor: THEME.colors.surfaceMuted,
+    borderRadius: THEME.radii.container,
     padding: 10,
     marginBottom: 14,
+    gap: 4,
     justifyContent: 'space-between',
   },
   stagePreviewItem: {
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
   stageIcon: {
-    fontSize: 24,
+    fontSize: 22,
     marginBottom: 4,
   },
   stageName: {
     fontSize: 10,
-    fontWeight: '800',
-    color: '#000000',
+    fontWeight: '700',
+    color: THEME.colors.textSecondary,
     textAlign: 'center',
+    lineHeight: 13,
   },
   actionBtn: {
-    backgroundColor: '#FFD166',
-    borderRadius: 9999,
-    paddingVertical: 13,
+    backgroundColor: THEME.colors.primaryLight,
+    borderRadius: THEME.radii.pill,
+    paddingVertical: 12,
     alignItems: 'center',
   },
   actionBtnText: {
-    color: '#FF8500',
+    color: THEME.colors.primary,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   activeBtn: {
-    backgroundColor: '#7ED957',
+    backgroundColor: THEME.colors.living.accent,
   },
   activeBtnText: {
-    color: '#000000',
-    fontWeight: '900',
+    color: '#FFFFFF',
   },
   unlockBtn: {
-    backgroundColor: '#FFD166',
+    backgroundColor: THEME.colors.primary,
   },
   unlockBtnText: {
-    color: '#FF8500',
-    fontWeight: '900',
+    color: '#FFFFFF',
   },
 });

@@ -13,6 +13,11 @@ const VIBRATION_PATTERN = [0, 800, 400, 800, 400, 1000];
 export const startPersistentVibration = () => {
   if (isVibrating) return;
 
+  if (vibrationInterval) {
+    clearInterval(vibrationInterval);
+    vibrationInterval = null;
+  }
+
   isVibrating = true;
 
   if (Platform.OS === 'android') {
@@ -35,7 +40,11 @@ export const stopVibration = () => {
     clearInterval(vibrationInterval);
     vibrationInterval = null;
   }
-  Vibration.cancel();
+  try {
+    Vibration.cancel();
+  } catch (e) {
+    console.warn('Titreşim durdurulurken hata:', e);
+  }
   isVibrating = false;
 };
 

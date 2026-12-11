@@ -19,11 +19,11 @@ import { stopVibration } from '../services/vibration';
 import { addProofScore } from '../services/userService';
 import {
   analyzeProofImage,
-  analyzeImageForWaterContainer,
   getStoredApiKey,
   setStoredApiKey,
   testApiKey,
 } from '../services/visionAi';
+import THEME from '../theme/theme';
 
 export default function CameraProofScreen({ route, navigation }) {
   const {
@@ -51,7 +51,6 @@ export default function CameraProofScreen({ route, navigation }) {
 
   const cameraRef = useRef(null);
 
-  // Ekran açıldığında aktif titreşimi sustur ve API anahtarını yükle
   useEffect(() => {
     stopVibration();
     getStoredApiKey().then((k) => setInputApiKey(k || ''));
@@ -60,7 +59,6 @@ export default function CameraProofScreen({ route, navigation }) {
     };
   }, []);
 
-  // API Anahtarını Test Et
   const handleTestKey = async () => {
     setIsTestingKey(true);
     const result = await testApiKey(inputApiKey);
@@ -75,29 +73,26 @@ export default function CameraProofScreen({ route, navigation }) {
     }
   };
 
-  // API Anahtarını Kaydet
   const handleSaveApiKey = async () => {
     await setStoredApiKey(inputApiKey);
     const result = await testApiKey(inputApiKey);
     setShowApiKeyModal(false);
     if (result.success) {
-      Alert.alert('Kaydedildi', `API Anahtarı kaydedildi ve model bağlandı (${result.model})!`);
+      Alert.alert('Kaydedildi', `API anahtarı kaydedildi ve model bağlandı (${result.model}).`);
     } else {
-      Alert.alert('Kaydedildi', 'API Anahtarı kaydedildi.');
+      Alert.alert('Kaydedildi', 'API anahtarı kaydedildi.');
     }
   };
 
-  // İzin yükleniyorsa
   if (!permission) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
+        <ActivityIndicator size="large" color={THEME.colors.primary} />
         <Text style={styles.loadingText}>Kamera başlatılıyor...</Text>
       </View>
     );
   }
 
-  // İzin verilmediyse
   if (!permission.granted) {
     return (
       <SafeAreaView style={styles.permissionContainer} edges={['top', 'bottom']}>
@@ -111,13 +106,12 @@ export default function CameraProofScreen({ route, navigation }) {
 
         <TouchableOpacity
           style={styles.permissionButton}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
           onPress={requestPermission}
         >
           <Text style={styles.permissionButtonText}>Kamera İzni Ver</Text>
         </TouchableOpacity>
 
-        {/* Emülatör / Kamera donanımı olmayan ortamlar için test butonu */}
         <TouchableOpacity
           style={styles.mockButton}
           activeOpacity={0.8}
@@ -141,36 +135,25 @@ export default function CameraProofScreen({ route, navigation }) {
     );
   }
 
-  // Fotoğraf Çekme
   const handleTakePhoto = async () => {
     if (isProcessing) return;
 
     try {
       setIsProcessing(true);
       if (cameraRef.current) {
-        // quality: 0.5 ve base64: true ile çekim yap
         const captured = await cameraRef.current.takePictureAsync({
           quality: 0.5,
           base64: true,
         });
 
-        console.log('takePictureAsync sonucu:', {
-          uri: captured?.uri,
-          hasBase64: Boolean(captured?.base64),
-          base64Len: captured?.base64 ? captured.base64.length : 0,
-        });
-
         if (captured && captured.uri) {
           let base64String = captured.base64;
 
-          // photo.base64 boş gelirse expo-file-system üzerinden fallback ile oku
           if (!base64String) {
             try {
-              console.log('photo.base64 boş geldi, expo-file-system ile okunuyor...');
               base64String = await FileSystem.readAsStringAsync(captured.uri, {
                 encoding: FileSystem.EncodingType.Base64,
               });
-              console.log('expo-file-system fallback başarılı, base64 boyutu:', base64String?.length);
             } catch (fsErr) {
               console.warn('expo-file-system fallback okuma hatası:', fsErr);
             }
@@ -184,7 +167,6 @@ export default function CameraProofScreen({ route, navigation }) {
         }
       }
 
-      // Kamera ref yoksa veya emülatörde donanım yoksa fallback
       setPhoto({
         uri: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=600&auto=format&fit=crop&q=60',
         base64: null,
@@ -200,12 +182,10 @@ export default function CameraProofScreen({ route, navigation }) {
     }
   };
 
-  // Kamera Ön/Arka Değiştir
   const toggleCameraFacing = () => {
     setFacing((current) => (current === 'back' ? 'front' : 'back'));
   };
 
-  // Yapay Zekâ Analizi ve Kanıt Onaylama
   const handleVerifyAndConfirm = async () => {
     if (!habitId) {
       Alert.alert('Hata', 'Alışkanlık kimliği bulunamadı.');
@@ -215,11 +195,9 @@ export default function CameraProofScreen({ route, navigation }) {
     try {
       setIsAnalyzing(true);
 
-      // Doğrulama öncesi base64 kontrolü; boşsa ve uri varsa FileSystem ile tekrar oku
       let base64ToUse = photo?.base64;
       if (!base64ToUse && photo?.uri && photo.uri.startsWith('file:')) {
         try {
-          console.log('Doğrulama öncesi base64 eksik, expo-file-system ile okunuyor...');
           base64ToUse = await FileSystem.readAsStringAsync(photo.uri, {
             encoding: FileSystem.EncodingType.Base64,
           });
@@ -229,34 +207,23 @@ export default function CameraProofScreen({ route, navigation }) {
         }
       }
 
-      // Base64 verisi varsa Gemini Vision API ile incele (Alışkanlık türüne duyarlı)
       if (base64ToUse) {
         const aiResult = await analyzeProofImage(base64ToUse, habitType);
-
         const isSuccess = Boolean(aiResult.isValidProof || aiResult.containsWaterContainer);
 
-        // 1. Durum: Yapay zekâ nesneyi doğrulamadı
         if (!isSuccess && !aiResult.isApiKeyMissing && !aiResult.isNetworkError) {
           const failTitle = isMedication ? '❌ İlaç Doğrulanamadı' : '❌ Su Kabı Doğrulanamadı';
           const failMsg = isMedication
-            ? `Yapay zekâ fotoğrafta bir ilaç kutusu, blister ambalaj, tablet, hap veya şurup tespit edemedi.\n\nAçıklama: ${aiResult.reason || aiResult.message || 'Yok'}\n\nLütfen ilacınızı veya kutusunu net gösterecek şekilde kadraja alın ve tekrar çekin.`
-            : `Yapay zekâ fotoğrafta bir su bardağı, su şişesi veya matara tespit edemedi.\n\nAçıklama: ${aiResult.reason || aiResult.message || 'Yok'}\n\nLütfen su kabınızı net gösterecek şekilde kadraja alın ve tekrar çekin.`;
+            ? `Yapay zekâ fotoğrafta bir ilaç kutusu, blister ambalaj, tablet, hap veya şurup tespit edemedi.\n\nAçıklama: ${aiResult.reason || aiResult.message || 'Belirtilmedi'}\n\nLütfen ilacınızı net gösterecek şekilde kadraja alın ve tekrar çekin.`
+            : `Yapay zekâ fotoğrafta bir su bardağı, su şişesi veya matara tespit edemedi.\n\nAçıklama: ${aiResult.reason || aiResult.message || 'Belirtilmedi'}\n\nLütfen su kabınızı net gösterecek şekilde kadraja alın ve tekrar çekin.`;
 
-          Alert.alert(
-            failTitle,
-            failMsg,
-            [
-              {
-                text: 'Tekrar Fotoğraf Çek',
-                onPress: () => setPhoto(null),
-              },
-            ]
-          );
+          Alert.alert(failTitle, failMsg, [
+            { text: 'Tekrar Fotoğraf Çek', onPress: () => setPhoto(null) },
+          ]);
           setIsAnalyzing(false);
           return;
         }
 
-        // 2. Durum: API anahtarı girilmemiş veya ağ hatası (Graceful Fallback)
         if (aiResult.isApiKeyMissing || aiResult.isNetworkError) {
           Alert.alert(
             '⚠️ Yapay Zekâ Uyarısı',
@@ -283,13 +250,11 @@ export default function CameraProofScreen({ route, navigation }) {
           return;
         }
 
-        // 3. Durum: Yapay zekâ başarıyla doğruladı!
         if (isSuccess) {
           await finalizeIntake(portionLiters, aiResult.reason || aiResult.detectedObject);
           return;
         }
       } else {
-        // Test fotoğrafı (base64 yoksa) manuel onay akışı
         await finalizeIntake(portionLiters, isMedication ? 'Test İlaç Ambalajı' : 'Test Su Kabı');
       }
     } catch (error) {
@@ -307,12 +272,10 @@ export default function CameraProofScreen({ route, navigation }) {
     }
   };
 
-  // İlerlemeyi kaydet, puan ver ve ekranı kapat (Fotoğrafı kalıcı tutma)
   const finalizeIntake = async (amount, detectedName = null) => {
     stopVibration();
     const result = await recordWaterIntakeProof(habitId, amount);
 
-    // KURAL 3: Zorunlu Kanıt vs. Ek Kanıt Puanlama Motoru
     const scoreResult = await addProofScore({
       type: proofType,
       onTime: onTime,
@@ -320,7 +283,6 @@ export default function CameraProofScreen({ route, navigation }) {
       goalReached: result.goalReached,
     });
 
-    // Geçici fotoğrafı temizle (Kalıcı saklanmaz)
     setPhoto(null);
 
     let pointsMsg = '';
@@ -333,20 +295,19 @@ export default function CameraProofScreen({ route, navigation }) {
 
       const breakdownText = breakdown.join(', ');
       if (scoreResult.multiplier > 1) {
-        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan! (🔥 2x Bonusuyla [${breakdownText}] x 2)`;
+        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan (🔥 2x bonus: [${breakdownText}] × 2)`;
       } else {
-        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan! (${breakdownText})`;
+        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan (${breakdownText})`;
       }
     } else {
-      // Ek Kanıt
       if (scoreResult.isCapped) {
-        pointsMsg = `🪙 Günlük ek kanıt puan kotası (5/5) doldu. Puan eklenmedi fakat ${isMedication ? 'ilaç dozu' : 'su tüketimi'} başarıyla kaydedildi.`;
+        pointsMsg = `🪙 Günlük ek kanıt puan kotası (5/5) doldu. Puan eklenmedi ancak ${isMedication ? 'ilaç dozu' : 'su tüketimi'} kaydedildi.`;
       } else {
-        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan! (Ek Kanıt: +10 puan, 2x çarpanı uygulanmaz)`;
+        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan (Ek kanıt: +10 puan, 2x bonus uygulanmaz)`;
       }
     }
 
-    const mascotMsg = `🌱 Maskot Sağlığı: %${scoreResult.newWidgetHealth} (Günde maks +15 kademeli büyüme)`;
+    const mascotMsg = `🌱 Maskot Sağlığı: %${scoreResult.newWidgetHealth} (Günde en fazla +15 büyüme)`;
 
     if (isMedication) {
       const currentDoses = result.habit.dosesToday || 1;
@@ -354,14 +315,14 @@ export default function CameraProofScreen({ route, navigation }) {
 
       if (result.goalReached) {
         Alert.alert(
-          '🎉 GÜNLÜK İLAÇ HEDEFİ TAMAMLANDI!',
-          `İlaç doğrulandı${detectedName ? ` (${detectedName})` : ''}!\n\nBugünkü doz: ${currentDoses} / ${targetDoses} (Tüm dozlar alındı 🎉)\n\n${pointsMsg}\n\n${mascotMsg}`,
+          '🎉 Günlük İlaç Hedefi Tamamlandı!',
+          `İlaç doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\nBugünkü doz: ${currentDoses} / ${targetDoses} (Tüm dozlar alındı)\n\n${pointsMsg}\n\n${mascotMsg}`,
           [{ text: 'Harika!', onPress: () => navigation.goBack() }]
         );
       } else {
         Alert.alert(
-          '✅ İlaç Dozu Doğrulandı!',
-          `İlaç başarıyla doğrulandı${detectedName ? ` (${detectedName})` : ''}!\n\nBugünkü doz: ${currentDoses} / ${targetDoses} Doz Tamamlandı.\n\n${pointsMsg}\n\n${mascotMsg}`,
+          '✅ İlaç Dozu Doğrulandı',
+          `İlaç başarıyla doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\nBugünkü doz: ${currentDoses} / ${targetDoses} tamamlandı.\n\n${pointsMsg}\n\n${mascotMsg}`,
           [{ text: 'Tamam', onPress: () => navigation.goBack() }]
         );
       }
@@ -372,15 +333,15 @@ export default function CameraProofScreen({ route, navigation }) {
 
       if (result.goalReached) {
         Alert.alert(
-          '🎉 GÜNLÜK HEDEF TAMAMLANDI!',
-          `Su kabı doğrulandı${detectedName ? ` (${detectedName})` : ''}!\n\n+${amountMl} ml eklendi.\nBugünkü toplam: ${totalIntake} L / ${target} L\n\n${pointsMsg}\n\n${mascotMsg}`,
+          '🎉 Günlük Su Hedefi Tamamlandı!',
+          `Su kabı doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\n+${amountMl} ml eklendi.\nBugünkü toplam: ${totalIntake} L / ${target} L\n\n${pointsMsg}\n\n${mascotMsg}`,
           [{ text: 'Harika!', onPress: () => navigation.goBack() }]
         );
       } else {
         const remaining = (target - totalIntake).toFixed(2);
         Alert.alert(
-          '✅ Kanıt Doğrulandı!',
-          `Su kabı başarıyla doğrulandı${detectedName ? ` (${detectedName})` : ''}!\n\n+${amountMl} ml kaydedildi.\nBugünkü toplam: ${totalIntake} L / ${target} L (Kalan: ${remaining} L)\n\n${pointsMsg}\n\n${mascotMsg}`,
+          '✅ Su Kanıtı Doğrulandı',
+          `Su kabı başarıyla doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\n+${amountMl} ml kaydedildi.\nBugünkü toplam: ${totalIntake} L / ${target} L (Kalan: ${remaining} L)\n\n${pointsMsg}\n\n${mascotMsg}`,
           [{ text: 'Tamam', onPress: () => navigation.goBack() }]
         );
       }
@@ -390,7 +351,6 @@ export default function CameraProofScreen({ route, navigation }) {
   return (
     <View style={styles.container}>
       {photo ? (
-        // Fotoğraf Çekildikten Sonraki Önizleme ve Doğrulama
         <View style={styles.previewContainer}>
           <Image
             source={{ uri: photo.uri }}
@@ -402,24 +362,25 @@ export default function CameraProofScreen({ route, navigation }) {
             <View style={styles.previewHeader}>
               <Text style={styles.previewTitle}>
                 {proofType === 'mandatory'
-                  ? (isMedication ? '🚨 Zorunlu İlaç Analizi' : '🚨 Zorunlu Su Analizi')
-                  : (isMedication ? '💊 Ek İlaç Analizi' : '💧 Ek Su Analizi')}
+                  ? (isMedication ? '💊 Zorunlu İlaç Doğrulaması' : '💧 Zorunlu Su Doğrulaması')
+                  : (isMedication ? '💊 Ek İlaç Doğrulaması' : '💧 Ek Su Doğrulaması')}
               </Text>
               <Text style={styles.previewSubtitle}>
                 {proofType === 'mandatory'
-                  ? 'Zamanında: +20, Sıfır erteleme: +15, Hedef: +35 (2x varsa çarpar)'
-                  : 'Ek Kanıt: +10 Puan (Günlük maks 5 adet, 2x çarpanı uygulanmaz)'}
+                  ? 'Zamanında: +20, Sıfır erteleme: +15, Hedef: +35 puan (2x aktifse çarpılır).'
+                  : 'Ek Kanıt: +10 puan (Günde en fazla 5 kez, 2x bonus uygulanmaz).'}
               </Text>
             </View>
 
-            {/* Alt Eylem Butonları */}
             <View style={styles.previewActions}>
               <TouchableOpacity
                 style={[styles.actionBtn, styles.retakeBtn]}
                 onPress={() => setPhoto(null)}
                 disabled={isAnalyzing}
               >
-                <Text style={styles.retakeBtnText}>🔄 Tekrar Çek</Text>
+                <Text style={styles.retakeBtnText} numberOfLines={1} adjustsFontSizeToFit>
+                  🔄 Tekrar Çek
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -430,11 +391,11 @@ export default function CameraProofScreen({ route, navigation }) {
                 {isAnalyzing ? (
                   <View style={styles.analyzingRow}>
                     <ActivityIndicator color="#FFFFFF" size="small" />
-                    <Text style={styles.verifyBtnText}> AI İnceliyor...</Text>
+                    <Text style={styles.verifyBtnText}> İnceleniyor...</Text>
                   </View>
                 ) : (
-                  <Text style={styles.verifyBtnText}>
-                    {isMedication ? '🤖 İlacı Doğrula (Doz)' : `🤖 Doğrula (+${Math.round(portionLiters * 1000)}ml)`}
+                  <Text style={styles.verifyBtnText} numberOfLines={1} adjustsFontSizeToFit>
+                    {isMedication ? '✓ İlacı Doğrula' : `✓ Doğrula (+${Math.round(portionLiters * 1000)} ml)`}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -442,9 +403,7 @@ export default function CameraProofScreen({ route, navigation }) {
           </SafeAreaView>
         </View>
       ) : (
-        // Canlı Kamera Ekranı
         <View style={styles.cameraContainer}>
-          {/* Kamera Önizleme Yüzeyi */}
           <CameraView
             style={styles.cameraView}
             facing={facing}
@@ -454,16 +413,14 @@ export default function CameraProofScreen({ route, navigation }) {
             onMountError={(e) => setCameraError(e.message)}
           />
 
-          {/* Kamera Hatası Uyarısı (Gerekirse) */}
           {cameraError && (
             <View style={styles.errorBanner}>
               <Text style={styles.errorBannerText}>
-                ⚠️ Kamera uyarısı: {cameraError} (Test fotoğrafı kullanabilirsiniz)
+                ⚠️ Kamera uyarısı: {cameraError}
               </Text>
             </View>
           )}
 
-          {/* Kamera Kontrol Katmanı */}
           <SafeAreaView style={styles.cameraOverlay} edges={['top', 'bottom']}>
             {/* Üst Çubuk */}
             <View style={styles.topBar}>
@@ -475,8 +432,12 @@ export default function CameraProofScreen({ route, navigation }) {
               </TouchableOpacity>
 
               <View style={styles.guideBadge}>
-                <Text style={styles.guideBadgeText}>
-                  {proofType === 'mandatory' ? '🚨 Zorunlu Kanıt' : '✨ Ek Kanıt'} • {habitTitle || (isMedication ? 'İlaç' : 'Su Kabı')}
+                <Text
+                  style={styles.guideBadgeText}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {proofType === 'mandatory' ? '🚨 Zorunlu' : '✨ Ek Kanıt'} • {habitTitle || (isMedication ? 'İlaç' : 'Su')}
                 </Text>
               </View>
 
@@ -517,7 +478,7 @@ export default function CameraProofScreen({ route, navigation }) {
                 disabled={isProcessing}
               >
                 {isProcessing ? (
-                  <ActivityIndicator color="#4F46E5" size="large" />
+                  <ActivityIndicator color={THEME.colors.primary} size="large" />
                 ) : (
                   <View style={styles.shutterInner}>
                     <Text style={styles.shutterIcon}>📸</Text>
@@ -541,13 +502,13 @@ export default function CameraProofScreen({ route, navigation }) {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>🔑 Gemini Vision API Anahtarı</Text>
             <Text style={styles.modalSubtitle}>
-              Google AI Studio'dan aldığınız ücretsiz Gemini API anahtarını girerek gerçek yapay zekâ görüntü analizini aktifleştirebilirsiniz.
+              Google AI Studio'dan aldığınız Gemini API anahtarını girerek yapay zekâ görüntü doğrulamasını etkinleştirebilirsiniz.
             </Text>
 
             <TextInput
               style={styles.modalInput}
               placeholder="AIzaSy..."
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={THEME.colors.textMuted}
               value={inputApiKey}
               onChangeText={setInputApiKey}
               autoCapitalize="none"
@@ -561,7 +522,7 @@ export default function CameraProofScreen({ route, navigation }) {
                 disabled={isTestingKey}
               >
                 {isTestingKey ? (
-                  <ActivityIndicator size="small" color="#4F46E5" />
+                  <ActivityIndicator size="small" color={THEME.colors.primary} />
                 ) : (
                   <Text style={styles.modalTestText}>⚡ Test Et</Text>
                 )}
@@ -573,6 +534,7 @@ export default function CameraProofScreen({ route, navigation }) {
               >
                 <Text style={styles.modalCancelText}>Kapat</Text>
               </TouchableOpacity>
+
               <TouchableOpacity
                 style={styles.modalSaveBtn}
                 onPress={handleSaveApiKey}
@@ -598,66 +560,66 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.canvas,
   },
   loadingText: {
     marginTop: 12,
     fontSize: 15,
-    color: '#475569',
+    color: THEME.colors.textSecondary,
     fontWeight: '600',
   },
   permissionContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.canvas,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 28,
   },
   permissionIcon: {
-    fontSize: 64,
+    fontSize: 60,
     marginBottom: 16,
   },
   permissionTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
     marginBottom: 8,
     textAlign: 'center',
   },
   permissionSubtitle: {
-    fontSize: 15,
-    color: '#64748B',
+    fontSize: 14,
+    color: THEME.colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 21,
     marginBottom: 24,
   },
   permissionButton: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: THEME.colors.primary,
     paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
+    paddingHorizontal: 24,
+    borderRadius: THEME.radii.pill,
     width: '100%',
     alignItems: 'center',
     marginBottom: 12,
   },
   permissionButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
   mockButton: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderColor: THEME.colors.borderStrong,
     paddingVertical: 12,
     paddingHorizontal: 20,
-    borderRadius: 12,
+    borderRadius: THEME.radii.pill,
     width: '100%',
     alignItems: 'center',
     marginBottom: 16,
   },
   mockButtonText: {
-    color: '#4338CA',
+    color: THEME.colors.primary,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -666,8 +628,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButtonText: {
-    color: '#64748B',
-    fontSize: 15,
+    color: THEME.colors.textMuted,
+    fontSize: 14,
     fontWeight: '600',
   },
   cameraContainer: {
@@ -683,12 +645,12 @@ const styles = StyleSheet.create({
   },
   errorBanner: {
     position: 'absolute',
-    top: 50,
-    left: 20,
-    right: 20,
-    backgroundColor: 'rgba(239, 68, 68, 0.9)',
+    top: 64,
+    left: 16,
+    right: 16,
+    backgroundColor: 'rgba(220, 38, 38, 0.9)',
     padding: 10,
-    borderRadius: 8,
+    borderRadius: 12,
     zIndex: 10,
   },
   errorBannerText: {
@@ -709,20 +671,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: 8,
+    gap: 8,
   },
   topRightActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   topBtn: {
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    paddingHorizontal: 14,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: THEME.radii.pill,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
+    flexShrink: 0,
   },
   topBtnText: {
     color: '#FFFFFF',
@@ -730,90 +695,97 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   keyBtn: {
-    backgroundColor: 'rgba(79, 70, 229, 0.85)',
+    backgroundColor: 'rgba(2, 132, 199, 0.88)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: THEME.radii.pill,
     borderWidth: 1,
-    borderColor: '#818CF8',
+    borderColor: '#38BDF8',
   },
   keyBtnText: {
     color: '#FFFFFF',
-    fontWeight: '800',
+    fontWeight: '700',
     fontSize: 12,
   },
   guideBadge: {
-    backgroundColor: '#00C2CB',
-    paddingHorizontal: 14,
+    flex: 1,
+    flexShrink: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+    paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.5)',
+    alignItems: 'center',
   },
   guideBadgeText: {
-    color: '#000000',
-    fontSize: 13,
-    fontWeight: '900',
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   frameContainer: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 20,
   },
   focusFrame: {
-    width: 260,
-    height: 260,
-    borderWidth: 3,
-    borderColor: '#00C2CB',
-    borderRadius: 28,
+    width: 245,
+    height: 245,
+    borderWidth: 2.5,
+    borderColor: '#38BDF8',
+    borderRadius: 24,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingBottom: 16,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+    backgroundColor: 'rgba(0, 0, 0, 0.08)',
   },
   frameHint: {
-    color: '#000000',
+    color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
-    backgroundColor: '#FFD166',
-    paddingHorizontal: 14,
+    fontWeight: '700',
+    backgroundColor: 'rgba(15, 23, 42, 0.82)',
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
     textAlign: 'center',
   },
   bottomBar: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 14 : 24,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    paddingTop: 14,
+    paddingBottom: Platform.OS === 'ios' ? 12 : 22,
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
   shutterOuter: {
-    width: 84,
-    height: 84,
-    borderRadius: 9999,
-    backgroundColor: '#FFD166',
+    width: 78,
+    height: 78,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
-    elevation: 8,
   },
   shutterInner: {
-    width: 66,
-    height: 66,
-    borderRadius: 9999,
+    width: 62,
+    height: 62,
+    borderRadius: THEME.radii.pill,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   shutterIcon: {
-    fontSize: 30,
+    fontSize: 28,
   },
   shutterLabel: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    fontWeight: '700',
   },
   previewContainer: {
     flex: 1,
@@ -835,37 +807,38 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
   previewHeader: {
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-    padding: 18,
-    borderRadius: 28,
-    marginTop: 10,
-    borderWidth: 2,
-    borderColor: '#00C2CB',
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    padding: 16,
+    borderRadius: THEME.radii.card,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.45)',
   },
   previewTitle: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 16,
+    fontWeight: '800',
   },
   previewSubtitle: {
     color: '#CBD5E1',
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 4,
     lineHeight: 18,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   previewActions: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: Platform.OS === 'ios' ? 14 : 24,
+    gap: 10,
+    marginBottom: Platform.OS === 'ios' ? 10 : 18,
   },
   actionBtn: {
     flex: 1,
-    height: 50,
-    borderRadius: 9999,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: THEME.radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,
@@ -874,17 +847,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   retakeBtnText: {
-    color: '#000000',
-    fontSize: 15,
-    fontWeight: '900',
+    color: THEME.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
   },
   verifyBtn: {
-    backgroundColor: '#FFD166',
+    backgroundColor: '#10B981',
   },
   verifyBtnText: {
-    color: '#FF8500',
-    fontSize: 15,
-    fontWeight: '900',
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
   analyzingRow: {
     flexDirection: 'row',
@@ -892,70 +865,69 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
     padding: 20,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 8,
+    color: THEME.colors.textPrimary,
+    marginBottom: 6,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: '#64748B',
+    color: THEME.colors.textSecondary,
     lineHeight: 18,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   modalInput: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 12,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     fontSize: 14,
-    color: '#0F172A',
-    marginBottom: 18,
+    color: THEME.colors.textPrimary,
+    marginBottom: 16,
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     alignItems: 'center',
     gap: 8,
   },
   modalTestBtn: {
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
+    backgroundColor: THEME.colors.primaryLight,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: THEME.radii.pill,
   },
   modalTestText: {
-    color: '#4F46E5',
+    color: THEME.colors.primary,
     fontWeight: '700',
     fontSize: 13,
   },
   modalCancelBtn: {
     paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
   },
   modalCancelText: {
-    color: '#64748B',
+    color: THEME.colors.textMuted,
     fontWeight: '600',
   },
   modalSaveBtn: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: THEME.colors.primary,
     paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingHorizontal: 18,
+    borderRadius: THEME.radii.pill,
   },
   modalSaveText: {
     color: '#FFFFFF',

@@ -101,7 +101,7 @@ export const getUserProfile = async () => {
     // İlk kurulum profili
     const defaultProfile = {
       id: 'user_' + Date.now().toString(36),
-      username: 'HabitimeKullanicisi',
+      username: 'Habitime Kullanıcısı',
       avatar: '🌟',
       friendCode: generateFriendCode(),
       // İsteğe bağlı kişisel veriler

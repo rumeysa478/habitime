@@ -9,8 +9,8 @@ import {
   Alert,
   Modal,
   TextInput,
-  ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   getHabits,
@@ -74,9 +74,9 @@ export default function HomeScreen({ navigation }) {
     const result = await testApiKey(inputApiKey);
     setShowApiKeyModal(false);
     if (result.success) {
-      Alert.alert('Kaydedildi', `API Anahtarı kaydedildi ve model bağlandı (${result.model})!`);
+      Alert.alert('Kaydedildi', `API anahtarı kaydedildi ve model bağlandı (${result.model}).`);
     } else {
-      Alert.alert('Kaydedildi', 'API Anahtarı kaydedildi.');
+      Alert.alert('Kaydedildi', 'API anahtarı kaydedildi.');
     }
   };
 
@@ -89,6 +89,36 @@ export default function HomeScreen({ navigation }) {
       ]);
       setHabits(habitsData);
       setProfile(profileData);
+
+      // Saatlik su tüketimi yapılmamış ve erteleme hakkı bitmiş aktif alışkanlık kontrolü
+      const now = Date.now();
+      const overdueHabit = habitsData.find((h) => {
+        const isMedication = h.type === 'medication';
+        const maxSnoozes = h.maxSnooze || 3;
+        const snoozeCount = h.snoozeCount || 0;
+        if (snoozeCount < maxSnoozes) return false;
+        if (!isWithinActiveHours(h)) return false;
+
+        if (isMedication) {
+          const targetDoses = Number(h.targetDoses || (h.medicationTimes?.length || 1));
+          return Number(h.dosesToday || 0) < targetDoses;
+        }
+
+        const targetLiters = Number(h.dailyTargetLiters) || 2.5;
+        if (Number(h.todayIntakeLiters || 0) >= targetLiters) return false;
+
+        const intervalMs = Math.max(1, Number(h.intervalMinutes) || 60) * 60 * 1000;
+        const lastProofMs = h.lastProofAt ? new Date(h.lastProofAt).getTime() : 0;
+        return !lastProofMs || now - lastProofMs >= intervalMs;
+      });
+
+      if (overdueHabit) {
+        setActiveAlertHabit(overdueHabit);
+        startPersistentVibration();
+      } else {
+        setActiveAlertHabit(null);
+        stopVibration();
+      }
     } catch (error) {
       console.error('Veriler yüklenemedi:', error);
     }
@@ -111,7 +141,7 @@ export default function HomeScreen({ navigation }) {
     if (!isWithinActiveHours(item)) {
       Alert.alert(
         '💤 Uyku Modu',
-        `"${item.title}" şu an aktif çalışma saatleri (${getTodayHoursText(item)}) dışındadır. Uyku vaktinde bildirimler sessize alınır.`
+        `"${item.title}" şu an aktif saat aralığı (${getTodayHoursText(item)}) dışındadır. Uyku saatlerinde bildirimler sessize alınır.`
       );
       return;
     }
@@ -150,7 +180,7 @@ export default function HomeScreen({ navigation }) {
     const proofTargetText = isMedication ? 'ilaç kutusu veya tablet' : 'su bardağı';
 
     Alert.alert(
-      '🚨 ZORUNLU KANIT MODU!',
+      '🚨 Zorunlu Kanıt Modu',
       `3 erteleme hakkınız doldu! Telefonunuz bir ${proofTargetText} fotoğrafı çekip yapay zekâya onaylatana kadar titremeye devam edecektir.`,
       [
         {
@@ -164,6 +194,7 @@ export default function HomeScreen({ navigation }) {
 
   // Kamera Kanıt Ekranına Yönlendirme (Zorunlu veya Ek Kanıt)
   const handleOpenProofCamera = (item, proofType = 'mandatory') => {
+    stopVibration();
     const isMedication = item.type === 'medication';
     navigation.navigate('CameraProof', {
       habitId: item.id,
@@ -242,14 +273,13 @@ export default function HomeScreen({ navigation }) {
       await sendInstantNotification('Habitime Su Hatırlatıcısı');
       Alert.alert(
         '🔔 Bildirim Gönderildi',
-        'Bildirim merkezini / kilit ekranınızı kontrol edin.'
+        'Bildirim merkezinizi veya kilit ekranınızı kontrol edin.'
       );
     } catch (error) {
       Alert.alert('Bildirim Hatası', 'Bildirim izni verilmemiş olabilir.');
     }
   };
 
-  // Tarih ve saat biçimlendirme
   const formatProofTime = (isoString) => {
     if (!isoString) return '';
     try {
@@ -308,7 +338,6 @@ export default function HomeScreen({ navigation }) {
         {/* Kart Başlığı ve Eylem İkonları */}
         <View style={styles.cardHeader}>
           <View style={styles.headerLeftGroup}>
-            {/* Dairesel İkon Rozeti */}
             <View
               style={[
                 styles.iconCircle,
@@ -321,34 +350,27 @@ export default function HomeScreen({ navigation }) {
             </View>
 
             <View style={styles.titleInfoColumn}>
-              <Text style={styles.cardHeadline}>
-                {isMedication ? 'İLAÇ İÇ' : 'SU İÇ'}
+              <Text style={styles.cardHeadline} numberOfLines={1} ellipsizeMode="tail">
+                {item.title}
               </Text>
-              <Text style={styles.intervalSubtext}>
+              <Text style={styles.intervalSubtext} numberOfLines={2} ellipsizeMode="tail">
                 {isMedication
-                  ? `günde ${targetDoses} doz • ${item.title}`
-                  : `hedef: ${targetLiters.toFixed(2)} L • ${item.title}`}
+                  ? `İlaç Takibi • Günde ${targetDoses} doz`
+                  : `Su Takibi • Hedef: ${targetLiters.toFixed(2)} L / gün`}
               </Text>
             </View>
           </View>
 
-          {/* Dairesel Aksiyon İkonları (Düzenle & Sil) */}
           <View style={styles.headerActions}>
             <TouchableOpacity
-              style={[
-                styles.actionCircleBtn,
-                isMedication ? styles.medActionCircle : styles.waterActionCircle,
-              ]}
+              style={styles.actionCircleBtn}
               onPress={() => handleEditHabit(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Text style={styles.actionCircleText}>✏️</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[
-                styles.actionCircleBtn,
-                isMedication ? styles.medActionCircle : styles.waterActionCircle,
-              ]}
+              style={styles.actionCircleBtn}
               onPress={() => handleDelete(item.id, item.title)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
@@ -357,13 +379,13 @@ export default function HomeScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Çift Tonlu İlerleme Çubuğu & Metrikler */}
+        {/* İlerleme Çubuğu ve Metrikler */}
         <View style={styles.progressSection}>
           <View style={styles.metricRow}>
-            <Text style={styles.metricLabel}>
+            <Text style={styles.metricLabel} numberOfLines={1} ellipsizeMode="tail">
               {isMedication
-                ? `günlük ilaç tüketimi: ${currentDoses} / ${targetDoses}`
-                : `günlük su tüketimi: ${currentIntake.toFixed(2)} / ${targetLiters.toFixed(2)} L`}
+                ? `Günlük ilaç dozu: ${currentDoses} / ${targetDoses} doz`
+                : `Günlük su tüketimi: ${currentIntake.toFixed(2)} / ${targetLiters.toFixed(2)} L`}
             </Text>
             <Text
               style={[
@@ -375,7 +397,6 @@ export default function HomeScreen({ navigation }) {
             </Text>
           </View>
 
-          {/* İlerleme Çubuğu Kanalı (Track) ve Dolgusu (Fill) */}
           <View
             style={[
               styles.progressTrack,
@@ -392,23 +413,13 @@ export default function HomeScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Bilgilendirme Rozetleri (Hap Formatında) */}
+        {/* Bilgilendirme Rozetleri */}
         <View style={styles.badgesRow}>
-          <View
-            style={[
-              styles.pillBadge,
-              isMedication ? styles.medPillBadge : styles.waterPillBadge,
-            ]}
-          >
-            <Text
-              style={[
-                styles.pillBadgeText,
-                isMedication ? styles.medPillBadgeText : styles.waterPillBadgeText,
-              ]}
-            >
+          <View style={[styles.pillBadge, styles.neutralBadge]}>
+            <Text style={styles.neutralBadgeText} numberOfLines={1}>
               {isWorkingHours
-                ? `${getTodayHoursText(item)}`
-                : `💤 uyku modu (${getTodayHoursText(item)})`}
+                ? `🕒 ${getTodayHoursText(item)}`
+                : `💤 Uyku Modu (${getTodayHoursText(item)})`}
             </Text>
           </View>
 
@@ -424,8 +435,9 @@ export default function HomeScreen({ navigation }) {
                   styles.pillBadgeText,
                   isMedication ? styles.medPillBadgeText : styles.waterPillBadgeText,
                 ]}
+                numberOfLines={1}
               >
-                son kanıt: {formatProofTime(item.lastProofAt)}
+                ✓ Son kanıt: {formatProofTime(item.lastProofAt)}
               </Text>
             </View>
           )}
@@ -434,35 +446,50 @@ export default function HomeScreen({ navigation }) {
             <View
               style={[
                 styles.pillBadge,
-                isMedication ? styles.medSnoozeBadge : styles.waterSnoozeBadge,
+                remainingSnooze === 0 ? styles.dangerBadge : styles.warningBadge,
               ]}
             >
               <Text
                 style={[
                   styles.pillBadgeText,
-                  isMedication ? styles.medSnoozeBadgeText : styles.waterSnoozeBadgeText,
+                  remainingSnooze === 0 ? styles.dangerBadgeText : styles.warningBadgeText,
                 ]}
+                numberOfLines={1}
               >
-                ertele: {currentSnooze}/{maxSnooze}
+                ⏳ Erteleme: {currentSnooze}/{maxSnooze}
               </Text>
             </View>
           )}
 
           {isGoalCompleted && (
             <View style={[styles.pillBadge, styles.completedPillBadge]}>
-              <Text style={styles.completedPillBadgeText}>
-                ✓ tamamlandı! 🎉
+              <Text style={styles.completedPillBadgeText} numberOfLines={1}>
+                ✓ Hedef Tamamlandı
+              </Text>
+            </View>
+          )}
+
+          {isAlertActive && (
+            <View style={[styles.pillBadge, styles.dangerBadge]}>
+              <Text style={styles.dangerBadgeText} numberOfLines={1}>
+                🚨 Zorunlu Mod Aktif
               </Text>
             </View>
           )}
         </View>
 
-        {/* Alt Aksiyon Butonları (Tam Pill & Güneş Sarısı Zemin) */}
+        {/* Alt Aksiyon Butonları */}
         <View style={styles.actionButtonsRow}>
-          {/* ⭐📸 Kanıt Ekle Butonu */}
           <TouchableOpacity
-            style={styles.actionButtonYellow}
-            activeOpacity={0.8}
+            style={[
+              styles.primaryActionBtn,
+              isAlertActive
+                ? styles.alertActionBtn
+                : isMedication
+                ? styles.medActionBtn
+                : styles.waterActionBtn,
+            ]}
+            activeOpacity={0.85}
             onPress={() =>
               handleOpenProofCamera(
                 item,
@@ -470,23 +497,30 @@ export default function HomeScreen({ navigation }) {
               )
             }
           >
-            <Text style={styles.actionTextOrange}>⭐📸 kanıt ekle</Text>
+            <Text style={styles.primaryActionText} numberOfLines={1} adjustsFontSizeToFit>
+              {isAlertActive
+                ? '📸 Sustur & Kanıtla'
+                : isGoalCompleted
+                ? '📸 Ek Kanıt Ekle'
+                : '📸 Kanıt Ekle'}
+            </Text>
           </TouchableOpacity>
 
-          {/* ⏳ Ertele Butonu veya Sıfırla */}
           {isGoalCompleted ? (
             <TouchableOpacity
-              style={styles.actionButtonYellow}
+              style={styles.secondaryActionBtn}
               activeOpacity={0.8}
               onPress={() => handleReset(item)}
             >
-              <Text style={styles.actionTextBrown}>🔄 sıfırla</Text>
+              <Text style={styles.secondaryActionText} numberOfLines={1} adjustsFontSizeToFit>
+                🔄 Sıfırla
+              </Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               style={[
-                styles.actionButtonYellow,
-                remainingSnooze === 0 && styles.actionButtonDisabled,
+                styles.secondaryActionBtn,
+                remainingSnooze === 0 && styles.disabledActionBtn,
               ]}
               activeOpacity={0.8}
               onPress={() => handleSnooze(item)}
@@ -494,13 +528,15 @@ export default function HomeScreen({ navigation }) {
             >
               <Text
                 style={[
-                  styles.actionTextBrown,
-                  remainingSnooze === 0 && styles.actionTextDisabled,
+                  styles.secondaryActionText,
+                  remainingSnooze === 0 && styles.disabledActionText,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
               >
                 {remainingSnooze === 0
-                  ? '🚨 hak bitti'
-                  : `⏳ ertele (${snoozeDurationText})`}
+                  ? '🚨 Hak Bitti'
+                  : `⏳ Ertele (${snoozeDurationText})`}
               </Text>
             </TouchableOpacity>
           )}
@@ -510,41 +546,46 @@ export default function HomeScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      {/* 6.1 Üst Bar (Header & Top Chrome) */}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Üst Bar */}
       <View style={styles.topHeader}>
-        {/* Sol: Siyah Dairesel Avatar Çerçevesi */}
         <TouchableOpacity
-          style={styles.avatarCircleBlack}
+          style={styles.avatarBtn}
           activeOpacity={0.8}
           onPress={() => navigation.navigate('Profile')}
         >
           <Text style={styles.avatarEmoji}>{profile?.avatar || '🌟'}</Text>
         </TouchableOpacity>
 
-        {/* Merkez: HabiTime Başlığı */}
         <View style={styles.centerBrand}>
-          <Text style={styles.brandTitle}>HabiTime</Text>
-          <View style={styles.scorePillSmall}>
-            <Text style={styles.scorePillSmallText}>🪙 {profile?.totalScore || 0}</Text>
+          <Text style={styles.brandTitle} numberOfLines={1}>
+            HabiTime
+          </Text>
+          <View style={styles.scoreRow}>
+            <View style={styles.scorePillSmall}>
+              <Text style={styles.scorePillSmallText} numberOfLines={1}>
+                🪙 {profile?.totalScore || 0} Puan
+              </Text>
+            </View>
             {profile?.isDoublePointsActiveToday && (
-              <Text style={styles.multiplierBadgeText}>🔥 2x</Text>
+              <View style={styles.multiplierPill}>
+                <Text style={styles.multiplierBadgeText}>🔥 2x</Text>
+              </View>
             )}
           </View>
         </View>
 
-        {/* Sağ: İki Dairesel #00C2CB Buton (Pazar & Yarışma) */}
         <View style={styles.headerRightCircles}>
           <TouchableOpacity
-            style={styles.cyanCircleBtn}
+            style={styles.iconHeaderBtn}
             activeOpacity={0.8}
             onPress={() => navigation.navigate('WidgetShop')}
           >
-            <Text style={styles.circleBtnIcon}>🛒</Text>
+            <Text style={styles.circleBtnIcon}>🪴</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.cyanCircleBtn}
+            style={styles.iconHeaderBtn}
             activeOpacity={0.8}
             onPress={() => navigation.navigate('Leaderboard')}
           >
@@ -558,10 +599,10 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.alertBanner}>
           <View style={styles.alertBannerContent}>
             <Text style={styles.alertBannerTitle}>
-              🚨 ZORUNLU MOD: Titreşim Aktif!
+              🚨 Zorunlu Mod: Titreşim Aktif
             </Text>
             <Text style={styles.alertBannerSubtitle}>
-              "{activeAlertHabit.title}" için 3 erteleme bitti. Fotoğraf onaylanana kadar titreşim devam eder.
+              "{activeAlertHabit.title}" için 3 erteleme hakkı doldu. Kanıt fotoğrafı onaylanana kadar uyarı devam eder.
             </Text>
           </View>
           <TouchableOpacity
@@ -583,13 +624,12 @@ export default function HomeScreen({ navigation }) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#00C2CB']}
-            tintColor="#00C2CB"
+            colors={[THEME.colors.primary]}
+            tintColor={THEME.colors.primary}
           />
         }
         ListHeaderComponent={
           <>
-            {/* 6.2 Yaşayan Çiçek / Şifa Maskotu Kartı */}
             <LivingWidget
               activeWidgetId={
                 profile?.activeWidgetId ||
@@ -626,9 +666,11 @@ export default function HomeScreen({ navigation }) {
               <TouchableOpacity
                 style={styles.quickProofPill}
                 onPress={handleQuickProof}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
-                <Text style={styles.quickProofPillText}>⭐📸 her an kanıt ekle (+250ml)</Text>
+                <Text style={styles.quickProofPillText} numberOfLines={1} adjustsFontSizeToFit>
+                  💧 Hızlı Kanıt (+250 ml)
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -636,7 +678,9 @@ export default function HomeScreen({ navigation }) {
                 onPress={handleTestNotification}
                 activeOpacity={0.8}
               >
-                <Text style={styles.quickToolBtnText}>🔔 Bildirim</Text>
+                <Text style={styles.quickToolBtnText} numberOfLines={1}>
+                  🔔 Bildirim
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -644,7 +688,9 @@ export default function HomeScreen({ navigation }) {
                 onPress={() => setShowApiKeyModal(true)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.quickToolBtnText}>🔑 AI</Text>
+                <Text style={styles.quickToolBtnText} numberOfLines={1}>
+                  🔑 AI
+                </Text>
               </TouchableOpacity>
             </View>
           </>
@@ -654,7 +700,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.emptyIcon}>🌱</Text>
             <Text style={styles.emptyTitle}>Henüz alışkanlık eklenmedi</Text>
             <Text style={styles.emptySubtitle}>
-              Sağ alttaki (+) butonuna basarak ilk Su veya İlaç alışkanlığınızı ekleyin.
+              Sağ alttaki + butonuna basarak ilk su veya ilaç alışkanlığınızı oluşturun.
             </Text>
           </View>
         }
@@ -678,20 +724,19 @@ export default function HomeScreen({ navigation }) {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>🔑 Gemini Vision API</Text>
+            <Text style={styles.modalTitle}>🔑 Gemini Vision API Anahtarı</Text>
             <Text style={styles.modalSubtitle}>
-              Yapay zekâ ile su kabı ve ilaç doğrulaması için Google AI Studio anahtarınızı girin.
+              Yapay zekâ ile su kabı ve ilaç doğrulaması için Google AI Studio API anahtarınızı girin.
             </Text>
 
             <TextInput
               style={styles.modalInput}
               placeholder="AIzaSy..."
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={THEME.colors.textMuted}
               value={inputApiKey}
               onChangeText={setInputApiKey}
               autoCapitalize="none"
               autoCorrect={false}
-              secureTextEntry={false}
             />
 
             <View style={styles.modalActions}>
@@ -701,7 +746,7 @@ export default function HomeScreen({ navigation }) {
                 disabled={isTestingKey}
               >
                 <Text style={styles.modalTestText}>
-                  {isTestingKey ? 'Test...' : 'Test Et'}
+                  {isTestingKey ? 'Test ediliyor...' : '⚡ Test Et'}
                 </Text>
               </TouchableOpacity>
 
@@ -722,71 +767,93 @@ export default function HomeScreen({ navigation }) {
           </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF', // Saf beyaz tuval
+    backgroundColor: THEME.colors.canvas,
   },
 
-  // 6.1 Header & Top Chrome
+  // Üst Bar
   topHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 8,
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: THEME.spacing.gutter,
+    paddingVertical: 10,
+    backgroundColor: THEME.colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: THEME.colors.border,
   },
-  avatarCircleBlack: {
-    width: 44,
-    height: 44,
-    borderRadius: 9999,
-    backgroundColor: '#000000',
+  avatarBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   avatarEmoji: {
-    fontSize: 22,
+    fontSize: 20,
   },
   centerBrand: {
+    flex: 1,
     alignItems: 'center',
+    marginHorizontal: 8,
+    minWidth: 0,
   },
   brandTitle: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: -0.5,
+    fontSize: 21,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
+    letterSpacing: -0.4,
   },
-  scorePillSmall: {
+  scoreRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginTop: 2,
   },
+  scorePillSmall: {
+    backgroundColor: THEME.colors.status.warningBg,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: THEME.radii.pill,
+  },
   scorePillSmallText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#000000',
+    fontSize: 11,
+    fontWeight: '700',
+    color: THEME.colors.status.warningText,
+  },
+  multiplierPill: {
+    backgroundColor: THEME.colors.status.bonusBg,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: THEME.radii.pill,
   },
   multiplierBadgeText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#EA580C',
+    fontSize: 11,
+    fontWeight: '800',
+    color: THEME.colors.status.bonusText,
   },
   headerRightCircles: {
     flexDirection: 'row',
     gap: 8,
+    flexShrink: 0,
   },
-  cyanCircleBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 9999,
-    backgroundColor: '#00C2CB',
+  iconHeaderBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -797,180 +864,191 @@ const styles = StyleSheet.create({
   // Hızlı Araç Çubuğu
   quickBar: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    marginBottom: 16,
+    paddingHorizontal: THEME.spacing.gutter,
+    marginBottom: 14,
     gap: 8,
   },
   quickProofPill: {
     flex: 2,
-    backgroundColor: '#FFD166',
-    borderRadius: 9999,
-    height: 42,
+    backgroundColor: THEME.colors.primary,
+    borderRadius: THEME.radii.pill,
+    height: 40,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickProofPillText: {
-    color: '#FF8500',
-    fontSize: 13,
-    fontWeight: '900',
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   quickToolBtn: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 9999,
-    height: 42,
+    borderColor: THEME.colors.border,
+    borderRadius: THEME.radii.pill,
+    height: 40,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickToolBtnText: {
-    color: '#000000',
+    color: THEME.colors.textSecondary,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 
   // Liste
   listContent: {
-    paddingBottom: 100,
+    paddingTop: 6,
+    paddingBottom: 96,
   },
 
-  // Alışkanlık Kartları Ortak
+  // Alışkanlık Kartları
   card: {
-    borderRadius: 28,
-    padding: 18,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    elevation: 2,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    borderRadius: THEME.radii.card,
+    padding: THEME.spacing.cardPadding,
+    marginHorizontal: THEME.spacing.gutter,
+    marginBottom: THEME.spacing.cardGap,
+    borderWidth: 1,
+    ...THEME.shadows.card,
   },
   waterCard: {
-    backgroundColor: '#99E5F2', // Pastel Gökyüzü Camgöbeği
+    backgroundColor: THEME.colors.water.card,
+    borderColor: THEME.colors.water.border,
   },
   medCard: {
-    backgroundColor: '#F8A5A5', // Pastel Mercan Gül
+    backgroundColor: THEME.colors.medication.card,
+    borderColor: THEME.colors.medication.border,
   },
   cardInAlert: {
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: '#EF4444',
   },
 
-  // Kart Başlık Satırı
+  // Kart Başlığı
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 12,
+    gap: 8,
   },
   headerLeftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 9999,
+    width: 42,
+    height: 42,
+    borderRadius: THEME.radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
+    flexShrink: 0,
   },
   waterIconCircle: {
-    backgroundColor: '#00C2CB',
+    backgroundColor: THEME.colors.water.circle,
   },
   medIconCircle: {
-    backgroundColor: '#F87171',
+    backgroundColor: THEME.colors.medication.circle,
   },
   iconCircleEmoji: {
-    fontSize: 22,
+    fontSize: 20,
   },
   titleInfoColumn: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   cardHeadline: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: 0.8,
+    fontSize: 17,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
   },
   intervalSubtext: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#000000',
-    opacity: 0.75,
-    marginTop: 1,
+    fontWeight: '600',
+    color: THEME.colors.textSecondary,
+    marginTop: 2,
   },
   headerActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   actionCircleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 9999,
+    width: 34,
+    height: 34,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.surface,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  waterActionCircle: {
-    backgroundColor: '#00C2CB',
-  },
-  medActionCircle: {
-    backgroundColor: '#F87171',
-  },
   actionCircleText: {
-    fontSize: 15,
+    fontSize: 14,
   },
 
   // İlerleme Çubuğu ve Metrikler
   progressSection: {
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.container,
+    padding: 12,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
   },
   metricRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
+    gap: 8,
   },
   metricLabel: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#000000',
+    flex: 1,
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: THEME.colors.textSecondary,
   },
   percentText: {
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 13,
+    fontWeight: '800',
+    flexShrink: 0,
   },
   waterPercentText: {
-    color: '#0096C7',
+    color: THEME.colors.water.percent,
   },
   medPercentText: {
-    color: '#F59E0B',
+    color: THEME.colors.medication.percent,
   },
-
-  // Çift Tonlu İlerleme Çubuğu
   progressTrack: {
-    height: 18,
-    borderRadius: 9999,
+    height: 10,
+    borderRadius: THEME.radii.pill,
     overflow: 'hidden',
   },
   waterProgressTrack: {
-    backgroundColor: '#003B73', // Derin Gece Mavisi
+    backgroundColor: THEME.colors.water.track,
   },
   medProgressTrack: {
-    backgroundColor: '#881337', // Koyu Vişne Bordosu
+    backgroundColor: THEME.colors.medication.track,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
   },
   waterProgressFill: {
-    backgroundColor: '#38BDF8', // Parlak Elektrik Camgöbeği
+    backgroundColor: THEME.colors.water.fill,
   },
   medProgressFill: {
-    backgroundColor: '#FF6B6B', // Canlı Mercan Kırmızısı
+    backgroundColor: THEME.colors.medication.fill,
   },
 
   // Bilgilendirme Rozetleri
@@ -978,79 +1056,110 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   pillBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 9999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: THEME.radii.pill,
+    maxWidth: '100%',
   },
   pillBadgeText: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  neutralBadge: {
+    backgroundColor: THEME.colors.surface,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+  },
+  neutralBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: THEME.colors.textSecondary,
   },
   waterPillBadge: {
-    backgroundColor: '#56CFE1',
+    backgroundColor: THEME.colors.water.badgeBg,
   },
   waterPillBadgeText: {
-    color: '#003B73',
+    color: THEME.colors.water.badgeText,
   },
   medPillBadge: {
-    backgroundColor: '#F87171',
+    backgroundColor: THEME.colors.medication.badgeBg,
   },
   medPillBadgeText: {
-    color: '#450A0A',
+    color: THEME.colors.medication.badgeText,
   },
-  waterSnoozeBadge: {
-    backgroundColor: '#E0AAFF',
+  warningBadge: {
+    backgroundColor: THEME.colors.status.warningBg,
   },
-  waterSnoozeBadgeText: {
-    color: '#7E22CE',
+  warningBadgeText: {
+    color: THEME.colors.status.warningText,
   },
-  medSnoozeBadge: {
-    backgroundColor: '#FB923C',
+  dangerBadge: {
+    backgroundColor: THEME.colors.status.dangerBg,
   },
-  medSnoozeBadgeText: {
-    color: '#7C2D12',
+  dangerBadgeText: {
+    color: THEME.colors.status.dangerText,
   },
   completedPillBadge: {
-    backgroundColor: '#C7F974',
+    backgroundColor: THEME.colors.status.successBg,
   },
   completedPillBadgeText: {
-    color: '#15803D',
+    color: THEME.colors.status.successText,
+    fontSize: 11,
+    fontWeight: '700',
   },
 
-  // Eylem Butonları (Güneş Sarısı Zeminli Pill)
+  // Aksiyon Butonları
   actionButtonsRow: {
     flexDirection: 'row',
     gap: 10,
   },
-  actionButtonYellow: {
+  primaryActionBtn: {
     flex: 1,
-    height: 48,
-    backgroundColor: '#FFD166',
-    borderRadius: 9999,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: THEME.radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
   },
-  actionButtonDisabled: {
-    opacity: 0.6,
+  waterActionBtn: {
+    backgroundColor: THEME.colors.water.actionBg,
   },
-  actionTextOrange: {
-    color: '#FF8500',
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 0.2,
+  medActionBtn: {
+    backgroundColor: THEME.colors.medication.actionBg,
   },
-  actionTextBrown: {
-    color: '#78350F',
-    fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: 0.2,
+  alertActionBtn: {
+    backgroundColor: '#DC2626',
   },
-  actionTextDisabled: {
-    color: '#991B1B',
+  primaryActionText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  secondaryActionBtn: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    backgroundColor: THEME.colors.surface,
+    borderWidth: 1,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryActionText: {
+    color: THEME.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  disabledActionBtn: {
+    backgroundColor: THEME.colors.status.dangerBg,
+    borderColor: THEME.colors.status.dangerBorder,
+  },
+  disabledActionText: {
+    color: THEME.colors.status.dangerText,
   },
 
   // FAB
@@ -1058,138 +1167,135 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 24,
     right: 20,
-    width: 60,
-    height: 60,
-    borderRadius: 9999,
-    backgroundColor: '#000000',
+    width: 58,
+    height: 58,
+    borderRadius: THEME.radii.pill,
+    backgroundColor: THEME.colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 6,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
+    ...THEME.shadows.floating,
   },
   fabButtonText: {
     color: '#FFFFFF',
-    fontSize: 34,
-    fontWeight: '300',
-    marginTop: -2,
+    fontSize: 30,
+    fontWeight: '400',
+    lineHeight: 32,
   },
 
   // Alert Banner
   alertBanner: {
-    backgroundColor: '#EF4444',
-    paddingVertical: 12,
+    backgroundColor: '#DC2626',
+    paddingVertical: 10,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   alertBannerContent: {
     flex: 1,
-    marginRight: 10,
+    flexShrink: 1,
   },
   alertBannerTitle: {
     color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 14,
+    fontWeight: '800',
+    fontSize: 13,
   },
   alertBannerSubtitle: {
     color: '#FEE2E2',
     fontSize: 12,
     marginTop: 2,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   alertBannerButton: {
-    backgroundColor: '#FFD166',
-    paddingHorizontal: 14,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
+    flexShrink: 0,
   },
   alertBannerButtonText: {
-    color: '#FF8500',
-    fontWeight: '900',
-    fontSize: 13,
+    color: '#DC2626',
+    fontWeight: '800',
+    fontSize: 12,
   },
 
   // Empty State
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 60,
-    paddingHorizontal: 24,
+    paddingVertical: 48,
+    paddingHorizontal: 28,
   },
   emptyIcon: {
-    fontSize: 56,
+    fontSize: 52,
     marginBottom: 12,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#000000',
+    fontSize: 17,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 14,
-    color: '#64748B',
+    fontSize: 13,
+    color: THEME.colors.textMuted,
     textAlign: 'center',
-    lineHeight: 20,
-    fontWeight: '600',
+    lineHeight: 19,
   },
 
   // Modal
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 28,
-    padding: 22,
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
+    padding: 20,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#000000',
-    marginBottom: 8,
+    fontSize: 17,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
+    marginBottom: 6,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: '#64748B',
+    color: THEME.colors.textSecondary,
     lineHeight: 18,
-    marginBottom: 16,
-    fontWeight: '600',
+    marginBottom: 14,
   },
   modalInput: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: 16,
+    backgroundColor: THEME.colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 11,
     fontSize: 14,
-    color: '#000000',
-    marginBottom: 18,
+    color: THEME.colors.textPrimary,
+    marginBottom: 16,
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     alignItems: 'center',
     gap: 8,
   },
   modalTestBtn: {
-    backgroundColor: '#00C2CB',
+    backgroundColor: THEME.colors.primaryLight,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
   },
   modalTestText: {
-    color: '#000000',
-    fontWeight: '900',
+    color: THEME.colors.primary,
+    fontWeight: '700',
     fontSize: 13,
   },
   modalCancelBtn: {
@@ -1197,17 +1303,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   modalCancelText: {
-    color: '#64748B',
-    fontWeight: '700',
+    color: THEME.colors.textMuted,
+    fontWeight: '600',
   },
   modalSaveBtn: {
-    backgroundColor: '#FFD166',
+    backgroundColor: THEME.colors.primary,
     paddingVertical: 10,
     paddingHorizontal: 18,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
   },
   modalSaveText: {
-    color: '#FF8500',
-    fontWeight: '900',
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 });

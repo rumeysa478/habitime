@@ -15,10 +15,11 @@ import { saveHabit, DEFAULT_DAYS_CONFIG } from '../services/storage';
 import { scheduleHabitNotification } from '../services/notifications';
 import { getUserProfile } from '../services/userService';
 import TimePickerModal from '../components/TimePickerModal';
+import THEME from '../theme/theme';
 
 const PRESET_INTERVALS = [15, 30, 45, 60, 120, 180];
-const WATER_SUGGESTIONS = ['💧 2.5L Günlük Su Hedefi', '🌊 Sabah Suyu (Büyük Bardak)', '🏃 Antrenman & Spor Suyu', '💦 Masa Başı Su Takibi'];
-const MED_SUGGESTIONS = ['💊 Sabah Vitamini', '💊 Akşam Antibiyotiği', '💊 Tansiyon İlacı', '💊 Ağrı Kesici', '💊 Demir İlacı'];
+const WATER_SUGGESTIONS = ['💧 2.5 L Günlük Su Hedefi', '🌊 Sabah Suyu', '🏃 Spor & Antrenman Suyu', '💦 Masa Başı Su Takibi'];
+const MED_SUGGESTIONS = ['💊 Sabah Vitamini', '💊 Akşam İlacı', '💊 Tansiyon İlacı', '💊 Ağrı Kesici', '💊 Demir Takviyesi'];
 const PRESET_TARGETS = [1.5, 2.0, 2.5, 3.0, 3.5];
 const PRESET_PORTIONS = [0.2, 0.25, 0.33, 0.5];
 const PRESET_MED_TIMES = ['08:00', '12:00', '18:00', '21:00'];
@@ -39,24 +40,21 @@ export default function AddHabitScreen({ navigation }) {
   const [intervalMinutes, setIntervalMinutes] = useState('60');
   const [dailyTargetLiters, setDailyTargetLiters] = useState('2.5');
   const [portionLiters, setPortionLiters] = useState('0.25');
-  // İlaç saatleri
   const [medicationTimes, setMedicationTimes] = useState(['09:00', '21:00']);
   const [daysConfig, setDaysConfig] = useState(DEFAULT_DAYS_CONFIG);
   const [showDaysEditor, setShowDaysEditor] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [recommendedTarget, setRecommendedTarget] = useState(null);
 
-  // Alarm Saati Seçici Modal Durumu
   const [pickerModal, setPickerModal] = useState({
     visible: false,
     dayKey: null,
     field: null,
     title: '',
     initialTime: '09:00',
-    mode: 'dayHour', // 'dayHour' | 'medicationDose'
+    mode: 'dayHour',
   });
 
-  // Profilde kayıtlı bilimsel su önerisini çek ve varsayılan olarak ata
   useEffect(() => {
     getUserProfile().then((p) => {
       if (p && p.recommendedLiters) {
@@ -66,11 +64,16 @@ export default function AddHabitScreen({ navigation }) {
     });
   }, []);
 
+  const isMedication = habitType === 'medication';
+  const accentColor = isMedication ? THEME.colors.medication.actionBg : THEME.colors.primary;
+  const accentSoftBg = isMedication ? THEME.colors.medication.badgeBg : THEME.colors.water.badgeBg;
+  const accentSoftText = isMedication ? THEME.colors.medication.badgeText : THEME.colors.water.badgeText;
+
   const openTimePicker = (dayKey, field) => {
     const currentVal =
       daysConfig[dayKey]?.[field] || (field === 'startHour' ? '09:00' : '23:00');
     const dayName = DAY_LABELS[dayKey] || '';
-    const fieldName = field === 'startHour' ? 'Başlama Saati' : 'Bitiş Saati';
+    const fieldName = field === 'startHour' ? 'Başlangıç Saati' : 'Bitiş Saati';
     setPickerModal({
       visible: true,
       dayKey,
@@ -143,7 +146,7 @@ export default function AddHabitScreen({ navigation }) {
     setDaysConfig(newConfig);
     Alert.alert(
       'Uygulandı',
-      `${DAY_LABELS[sourceDayKey]} saatleri (${source.startHour} - ${source.endHour}) haftanın tüm günlerine kopyalandı.`
+      `${DAY_LABELS[sourceDayKey]} saatleri (${source.startHour} - ${source.endHour}) haftanın tüm günlerine uygulandı.`
     );
   };
 
@@ -154,8 +157,6 @@ export default function AddHabitScreen({ navigation }) {
       return;
     }
 
-    const isMedication = habitType === 'medication';
-
     if (isMedication) {
       if (!medicationTimes || medicationTimes.length === 0) {
         Alert.alert('Eksik Bilgi', 'Lütfen en az bir ilaç doz saati ekleyin.');
@@ -164,7 +165,7 @@ export default function AddHabitScreen({ navigation }) {
     } else {
       const minutes = parseInt(intervalMinutes, 10);
       if (isNaN(minutes) || minutes <= 0) {
-        Alert.alert('Geçersiz Süre', 'Lütfen 0\'dan büyük geçerli bir dakika değeri girin.');
+        Alert.alert('Geçersiz Süre', "Lütfen 0'dan büyük geçerli bir dakika değeri girin.");
         return;
       }
 
@@ -188,7 +189,6 @@ export default function AddHabitScreen({ navigation }) {
         daysConfig,
       });
 
-      // Hatırlatma bildirimini planla
       try {
         await scheduleHabitNotification(newHabit);
       } catch (notifErr) {
@@ -230,8 +230,9 @@ export default function AddHabitScreen({ navigation }) {
             <Text
               style={[
                 styles.typeTabText,
-                habitType === 'water' && styles.typeTabTextActive,
+                habitType === 'water' && styles.typeTabTextActiveWater,
               ]}
+              numberOfLines={1}
             >
               💧 Su Takibi
             </Text>
@@ -252,8 +253,9 @@ export default function AddHabitScreen({ navigation }) {
             <Text
               style={[
                 styles.typeTabText,
-                habitType === 'medication' && styles.typeTabTextActive,
+                habitType === 'medication' && styles.typeTabTextActiveMed,
               ]}
+              numberOfLines={1}
             >
               💊 İlaç Takibi
             </Text>
@@ -261,44 +263,45 @@ export default function AddHabitScreen({ navigation }) {
         </View>
 
         {/* Alışkanlık Adı Alanı */}
-        <View style={styles.formGroup}>
+        <View style={styles.sectionCard}>
           <Text style={styles.label}>
-            {habitType === 'medication' ? '💊 İlaç Adı / Açıklaması' : 'Alışkanlık Adı'}
+            {isMedication ? '💊 İlaç Adı / Açıklaması' : '📝 Alışkanlık Adı'}
           </Text>
           <TextInput
             style={styles.input}
             placeholder={
-              habitType === 'medication'
+              isMedication
                 ? 'Örn: Sabah Vitamini, Antibiyotik...'
-                : 'Örn: 2.5L Günlük Su Hedefi...'
+                : 'Örn: Günlük Su Hedefi...'
             }
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={THEME.colors.textMuted}
             value={title}
             onChangeText={setTitle}
             maxLength={60}
           />
 
           <View style={styles.suggestionsRow}>
-            {(habitType === 'medication' ? MED_SUGGESTIONS : WATER_SUGGESTIONS).map((item) => (
+            {(isMedication ? MED_SUGGESTIONS : WATER_SUGGESTIONS).map((item) => (
               <TouchableOpacity
                 key={item}
-                style={styles.suggestionChip}
+                style={[styles.suggestionChip, { backgroundColor: accentSoftBg }]}
                 onPress={() => setTitle(item)}
               >
-                <Text style={styles.suggestionChipText}>{item}</Text>
+                <Text style={[styles.suggestionChipText, { color: accentSoftText }]}>
+                  {item}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
         </View>
 
         {/* ================= SU ALIŞKANLIĞI ALANLARI ================= */}
-        {habitType === 'water' && (
+        {!isMedication && (
           <>
-            {/* Günlük Su Hedefi */}
-            <View style={styles.formGroup}>
+            <View style={styles.sectionCard}>
               <Text style={styles.label}>💧 Günlük Su Hedefi (Litre)</Text>
               <Text style={styles.helperText}>
-                Fotoğraf çekip su içtikçe bar dolar. Günlük hedef dolmadan gün tamamlandı sayılmaz:
+                Günlük hedef litre dolduğunda alışkanlık tamamlandı olarak işaretlenir.
               </Text>
 
               <View style={styles.chipsRow}>
@@ -307,7 +310,10 @@ export default function AddHabitScreen({ navigation }) {
                   return (
                     <TouchableOpacity
                       key={target}
-                      style={[styles.chipButton, isSelected && styles.chipButtonActive]}
+                      style={[
+                        styles.chipButton,
+                        isSelected && { backgroundColor: accentColor, borderColor: accentColor },
+                      ]}
                       onPress={() => setDailyTargetLiters(target.toString())}
                     >
                       <Text
@@ -342,8 +348,7 @@ export default function AddHabitScreen({ navigation }) {
               )}
             </View>
 
-            {/* Bir Bardak/Doğrulama Miktarı */}
-            <View style={styles.formGroup}>
+            <View style={styles.sectionCard}>
               <Text style={styles.label}>🥛 Tek Seferlik Bardak Miktarı</Text>
               <View style={styles.chipsRow}>
                 {PRESET_PORTIONS.map((portion) => {
@@ -351,7 +356,10 @@ export default function AddHabitScreen({ navigation }) {
                   return (
                     <TouchableOpacity
                       key={portion}
-                      style={[styles.chipButton, isSelected && styles.chipButtonActive]}
+                      style={[
+                        styles.chipButton,
+                        isSelected && { backgroundColor: accentColor, borderColor: accentColor },
+                      ]}
                       onPress={() => setPortionLiters(portion.toString())}
                     >
                       <Text
@@ -368,16 +376,18 @@ export default function AddHabitScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Hatırlatma Sıklığı */}
-            <View style={styles.formGroup}>
-              <Text style={styles.label}>⏱️ Hatırlatma Sıklığı (Dakika)</Text>
+            <View style={styles.sectionCard}>
+              <Text style={styles.label}>⏱️ Hatırlatma Sıklığı</Text>
               <View style={styles.chipsRow}>
                 {PRESET_INTERVALS.map((mins) => {
                   const isSelected = intervalMinutes === mins.toString();
                   return (
                     <TouchableOpacity
                       key={mins}
-                      style={[styles.chipButton, isSelected && styles.chipButtonActive]}
+                      style={[
+                        styles.chipButton,
+                        isSelected && { backgroundColor: accentColor, borderColor: accentColor },
+                      ]}
                       onPress={() => setIntervalMinutes(mins.toString())}
                     >
                       <Text
@@ -394,15 +404,15 @@ export default function AddHabitScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Çalışma Saatleri & Uyku Koruması (Haftalık Gün Bazlı) */}
-            <View style={styles.formGroup}>
+            <View style={styles.sectionCard}>
               <TouchableOpacity
                 style={styles.toggleSectionBtn}
                 onPress={() => setShowDaysEditor(!showDaysEditor)}
               >
-                <Text style={styles.toggleSectionText}>
-                  📅 Çalışma ve Uyku Saatleri (09:00 - 23:00) {showDaysEditor ? '▲' : '▼'}
+                <Text style={styles.toggleSectionText} numberOfLines={2}>
+                  📅 Aktif Saat Aralığı (09:00 - 23:00)
                 </Text>
+                <Text style={styles.toggleSectionArrow}>{showDaysEditor ? '▲' : '▼'}</Text>
               </TouchableOpacity>
 
               <Text style={styles.helperText}>
@@ -417,7 +427,7 @@ export default function AddHabitScreen({ navigation }) {
                       style={styles.applyAllBtn}
                       onPress={() => applyHoursToAllDays('monday')}
                     >
-                      <Text style={styles.applyAllBtnText}>Pzt'yi Tümüne Uygula</Text>
+                      <Text style={styles.applyAllBtnText}>Tüm Günlere Uygula</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -434,8 +444,8 @@ export default function AddHabitScreen({ navigation }) {
                             <Switch
                               value={day.active}
                               onValueChange={(val) => updateDaySetting(dayKey, 'active', val)}
-                              trackColor={{ false: '#CBD5E1', true: '#818CF8' }}
-                              thumbColor={day.active ? '#4F46E5' : '#F1F5F9'}
+                              trackColor={{ false: '#CBD5E1', true: '#7DD3FC' }}
+                              thumbColor={day.active ? THEME.colors.primary : '#F1F5F9'}
                             />
                           </View>
                         </View>
@@ -454,7 +464,6 @@ export default function AddHabitScreen({ navigation }) {
                                 </Text>
                               </TouchableOpacity>
                             </View>
-                            <Text style={styles.hourSeparator}>—</Text>
                             <View style={styles.hourInputGroup}>
                               <Text style={styles.hourLabel}>Bitir:</Text>
                               <TouchableOpacity
@@ -479,12 +488,11 @@ export default function AddHabitScreen({ navigation }) {
         )}
 
         {/* ================= İLAÇ ALIŞKANLIĞI ALANLARI ================= */}
-        {habitType === 'medication' && (
+        {isMedication && (
           <>
-            {/* İlaç Doz Saatleri */}
-            <View style={styles.formGroup}>
+            <View style={styles.sectionCard}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.label}>⏰ İlaç Alınacak Saatler</Text>
+                <Text style={styles.sectionHeaderLabel}>⏰ İlaç Alınacak Saatler</Text>
                 <TouchableOpacity
                   style={styles.addDoseButton}
                   onPress={openAddMedicationTimePicker}
@@ -495,10 +503,9 @@ export default function AddHabitScreen({ navigation }) {
               </View>
 
               <Text style={styles.helperText}>
-                Günde {medicationTimes.length} doz planlandı. Her doz saatinde kanıt fotoğrafı çekildiğinde günlük hedef tamamlanır:
+                Günde {medicationTimes.length} doz planlandı. Her doz saatinde kanıt fotoğrafı çekildiğinde günlük hedef tamamlanır.
               </Text>
 
-              {/* Seçili Doz Saatleri */}
               <View style={styles.dosePillsRow}>
                 {medicationTimes.map((doseTime) => (
                   <View key={doseTime} style={styles.dosePill}>
@@ -513,7 +520,6 @@ export default function AddHabitScreen({ navigation }) {
                 ))}
               </View>
 
-              {/* Hızlı Ekleme Hazır Saatleri */}
               <Text style={styles.quickAddLabel}>Hızlı Ekle:</Text>
               <View style={styles.chipsRow}>
                 {PRESET_MED_TIMES.map((timeStr) => {
@@ -521,7 +527,10 @@ export default function AddHabitScreen({ navigation }) {
                   return (
                     <TouchableOpacity
                       key={timeStr}
-                      style={[styles.chipButton, isAdded && styles.chipButtonActive]}
+                      style={[
+                        styles.chipButton,
+                        isAdded && { backgroundColor: accentColor, borderColor: accentColor },
+                      ]}
                       onPress={() => (isAdded ? removeMedicationTime(timeStr) : addPresetMedTime(timeStr))}
                     >
                       <Text
@@ -538,8 +547,7 @@ export default function AddHabitScreen({ navigation }) {
               </View>
             </View>
 
-            {/* İlacın Alınacağı Günler */}
-            <View style={styles.formGroup}>
+            <View style={styles.sectionCard}>
               <Text style={styles.label}>📅 İlacın Alınacağı Günler</Text>
               <Text style={styles.helperText}>
                 Bu ilacı haftanın hangi günlerinde almanız gerekiyorsa aktif bırakın:
@@ -579,46 +587,48 @@ export default function AddHabitScreen({ navigation }) {
               </View>
             </View>
 
-            {/* İlaç Özel Erteleme Kuralı Bilgisi */}
             <View style={styles.medSnoozeBanner}>
               <Text style={styles.medSnoozeTitle}>⏳ 15 Dakika Erteleme Kuralı</Text>
               <Text style={styles.medSnoozeText}>
-                İlaç alışkanlıklarında kritik zamanlama nedeniyle erteleme süresi sabit 15 dakikadır (Su için 30 dk). Maksimum 3 erteleme hakkınız bulunur.
+                İlaç takibinde erteleme süresi 15 dakikadır (Su için 30 dk). En fazla 3 erteleme hakkı bulunur.
               </Text>
             </View>
           </>
         )}
 
-        {/* Habitime Kuralı Bilgi Kartı */}
+        {/* Bilgi Kartı */}
         <View style={styles.ruleCard}>
           <Text style={styles.ruleCardTitle}>
-            {habitType === 'medication' ? '💡 Vision AI İlaç Doğrulama' : '💡 Yapay Zekâ Destekli Doğrulama'}
+            {isMedication ? '💡 Yapay Zekâ İlaç Doğrulama' : '💡 Yapay Zekâ Su Doğrulama'}
           </Text>
           <Text style={styles.ruleCardBody}>
-            {habitType === 'medication'
-              ? `• Hatırlatma saatinde kamerayla ilaç kutusunu, hap blisterini veya tabletinizi gösterin.\n• Vision AI ilacı doğruladığında doz tamamlandı kaydedilir.\n• Fotoğraflar cihazda kalıcı olarak saklanmaz, yalnızca doğrulama zamanı işlenir.`
-              : `• Hatırlatma geldiğinde kamerayla su bardağınızı veya mataranızı gösterin.\n• Vision AI su kabını doğruladığında su hanenize eklenir.\n• Günlük hedef litreye ulaşana kadar takip devam eder!`}
+            {isMedication
+              ? '• Hatırlatma saatinde kamerayla ilaç kutusunu, blisteri veya tableti gösterin.\n• Yapay zekâ doğruladığında dozunuz kaydedilir.\n• Fotoğraflar cihazda kalıcı saklanmaz, yalnızca zaman damgası tutulur.'
+              : '• Hatırlatma geldiğinde kamerayla su bardağınızı veya mataranızı gösterin.\n• Yapay zekâ su kabını doğruladığında günlük ilerlemenize eklenir.\n• Fotoğraflar cihazda kalıcı saklanmaz.'}
           </Text>
         </View>
 
         {/* Kaydet Butonu */}
         <TouchableOpacity
-          style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
-          activeOpacity={0.8}
+          style={[
+            styles.saveButton,
+            { backgroundColor: accentColor },
+            isSubmitting && styles.saveButtonDisabled,
+          ]}
+          activeOpacity={0.85}
           onPress={handleSave}
           disabled={isSubmitting}
         >
           <Text style={styles.saveButtonText}>
             {isSubmitting
               ? 'Kaydediliyor...'
-              : habitType === 'medication'
+              : isMedication
               ? '✓ İlaç Takibini Başlat'
               : '✓ Su Alışkanlığını Başlat'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Standart Alarm Saati ve Dakika Seçici Modalı */}
       <TimePickerModal
         visible={pickerModal.visible}
         initialTime={pickerModal.initialTime}
@@ -633,55 +643,94 @@ export default function AddHabitScreen({ navigation }) {
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: THEME.colors.canvas,
   },
   scrollContent: {
-    padding: 18,
+    padding: THEME.spacing.gutter,
     paddingBottom: 40,
   },
-  formGroup: {
-    marginBottom: 22,
+  typeSelectorContainer: {
+    flexDirection: 'row',
+    backgroundColor: THEME.colors.surface,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+    borderRadius: THEME.radii.pill,
+    padding: 4,
+    marginBottom: 14,
+    gap: 6,
+  },
+  typeTabButton: {
+    flex: 1,
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: THEME.radii.pill,
+  },
+  typeTabButtonActiveWater: {
+    backgroundColor: THEME.colors.water.badgeBg,
+  },
+  typeTabButtonActiveMed: {
+    backgroundColor: THEME.colors.medication.badgeBg,
+  },
+  typeTabText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: THEME.colors.textMuted,
+  },
+  typeTabTextActiveWater: {
+    color: THEME.colors.water.badgeText,
+    fontWeight: '800',
+  },
+  typeTabTextActiveMed: {
+    color: THEME.colors.medication.badgeText,
+    fontWeight: '800',
+  },
+  sectionCard: {
+    backgroundColor: THEME.colors.surface,
+    borderRadius: THEME.radii.card,
+    padding: THEME.spacing.cardPadding,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
+    ...THEME.shadows.card,
   },
   label: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
     marginBottom: 6,
   },
   helperText: {
     fontSize: 12,
-    color: '#64748B',
+    color: THEME.colors.textMuted,
     marginBottom: 10,
-    lineHeight: 16,
+    lineHeight: 17,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 12,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     fontSize: 15,
-    color: '#0F172A',
+    color: THEME.colors.textPrimary,
   },
   suggestionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 8,
+    marginTop: 10,
   },
   suggestionChip: {
-    backgroundColor: '#EEF2FF',
-    borderRadius: 16,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderRadius: THEME.radii.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   suggestionChipText: {
-    color: '#4338CA',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   chipsRow: {
     flexDirection: 'row',
@@ -690,59 +739,82 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   chipButton: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderColor: THEME.colors.border,
+    borderRadius: THEME.radii.pill,
     paddingVertical: 8,
     paddingHorizontal: 14,
-  },
-  chipButtonActive: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
   },
   chipButtonText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#334155',
+    color: THEME.colors.textSecondary,
   },
   chipButtonTextActive: {
     color: '#FFFFFF',
+    fontWeight: '700',
   },
   customInputRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 10,
+    marginTop: 4,
   },
   customInput: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.input,
     paddingHorizontal: 12,
     paddingVertical: 8,
     width: 90,
     fontSize: 15,
-    color: '#0F172A',
+    fontWeight: '700',
+    color: THEME.colors.textPrimary,
     textAlign: 'center',
   },
   suffixText: {
     fontSize: 13,
-    color: '#64748B',
-    fontWeight: '500',
+    color: THEME.colors.textSecondary,
+    fontWeight: '600',
+  },
+  recBadge: {
+    backgroundColor: THEME.colors.status.successBg,
+    borderRadius: THEME.radii.input,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 10,
+  },
+  recBadgeText: {
+    fontSize: 12,
+    color: THEME.colors.status.successText,
+    fontWeight: '600',
+    lineHeight: 17,
   },
   toggleSectionBtn: {
-    backgroundColor: '#EEF2FF',
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-    marginBottom: 6,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: THEME.colors.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: THEME.radii.input,
+    marginBottom: 8,
+    gap: 8,
   },
   toggleSectionText: {
-    color: '#4338CA',
+    flex: 1,
+    flexShrink: 1,
+    color: THEME.colors.water.badgeText,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 13,
+  },
+  toggleSectionArrow: {
+    color: THEME.colors.water.badgeText,
+    fontSize: 12,
+    fontWeight: '800',
   },
   daysListContainer: {
     marginTop: 4,
@@ -751,31 +823,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 8,
   },
   daysHeaderTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#334155',
+    color: THEME.colors.textPrimary,
   },
   applyAllBtn: {
-    backgroundColor: '#E0E7FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: THEME.colors.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: THEME.radii.pill,
   },
   applyAllBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#4338CA',
+    color: THEME.colors.primary,
   },
   dayCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
+    backgroundColor: THEME.colors.surfaceMuted,
+    borderRadius: THEME.radii.input,
     padding: 10,
-    marginBottom: 6,
+    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: THEME.colors.border,
   },
   dayHeader: {
     flexDirection: 'row',
@@ -785,7 +859,7 @@ const styles = StyleSheet.create({
   dayName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1E293B',
+    color: THEME.colors.textPrimary,
   },
   switchRow: {
     flexDirection: 'row',
@@ -794,167 +868,73 @@ const styles = StyleSheet.create({
   },
   activeStatus: {
     fontSize: 11,
-    color: '#16A34A',
-    fontWeight: '600',
+    color: THEME.colors.status.successText,
+    fontWeight: '700',
   },
   passiveStatus: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: THEME.colors.textMuted,
     fontWeight: '600',
   },
   hoursRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     marginTop: 8,
-    paddingTop: 6,
+    paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    gap: 8,
+    borderTopColor: THEME.colors.border,
+    gap: 10,
   },
   hourInputGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   hourLabel: {
-    fontSize: 11,
-    color: '#64748B',
-  },
-  hourInput: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
     fontSize: 12,
+    color: THEME.colors.textSecondary,
     fontWeight: '600',
-    color: '#0F172A',
-    width: 60,
-    textAlign: 'center',
-  },
-  hourSeparator: {
-    fontSize: 12,
-    color: '#94A3B8',
   },
   timeSelectButton: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    minWidth: 78,
+    borderColor: THEME.colors.borderStrong,
+    borderRadius: THEME.radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minWidth: 82,
     alignItems: 'center',
     justifyContent: 'center',
   },
   timeSelectButtonText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#4338CA',
+    color: THEME.colors.primary,
   },
-  recBadge: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginTop: 8,
-  },
-  recBadgeText: {
-    fontSize: 11,
-    color: '#065F46',
-    fontWeight: '600',
-  },
-  ruleCard: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 20,
-  },
-  ruleCardTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#1E40AF',
-    marginBottom: 4,
-  },
-  ruleCardBody: {
-    fontSize: 12,
-    color: '#1E3A8A',
-    lineHeight: 18,
-  },
-  saveButton: {
-    backgroundColor: '#FFD166',
-    borderRadius: 9999,
-    paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  saveButtonDisabled: {
-    opacity: 0.6,
-  },
-  saveButtonText: {
-    color: '#FF8500',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 0.3,
-  },
-  // Tür Seçici Segment
-  typeSelectorContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 9999,
-    padding: 5,
-    marginBottom: 20,
-    gap: 8,
-  },
-  typeTabButton: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 9999,
-  },
-  typeTabButtonActiveWater: {
-    backgroundColor: '#99E5F2',
-    elevation: 2,
-  },
-  typeTabButtonActiveMed: {
-    backgroundColor: '#F8A5A5',
-    elevation: 2,
-  },
-  typeTabText: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#64748B',
-  },
-  typeTabTextActive: {
-    color: '#000000',
-    fontWeight: '900',
-  },
-  // İlaç Doz Saatleri
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     marginBottom: 6,
   },
+  sectionHeaderLabel: {
+    flex: 1,
+    flexShrink: 1,
+    fontSize: 15,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
+  },
   addDoseButton: {
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
+    backgroundColor: THEME.colors.medication.badgeBg,
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingVertical: 6,
+    borderRadius: THEME.radii.pill,
+    flexShrink: 0,
   },
   addDoseButtonText: {
-    color: '#4F46E5',
+    color: THEME.colors.medication.badgeText,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -968,33 +948,31 @@ const styles = StyleSheet.create({
   dosePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1.5,
-    borderColor: '#818CF8',
-    borderRadius: 20,
+    backgroundColor: THEME.colors.medication.card,
+    borderWidth: 1,
+    borderColor: THEME.colors.medication.border,
+    borderRadius: THEME.radii.pill,
     paddingHorizontal: 12,
     paddingVertical: 6,
     gap: 8,
   },
   dosePillText: {
-    color: '#3730A3',
-    fontSize: 14,
+    color: THEME.colors.medication.text,
+    fontSize: 13,
     fontWeight: '700',
   },
   dosePillDelete: {
-    color: '#EF4444',
-    fontSize: 14,
+    color: '#DC2626',
+    fontSize: 13,
     fontWeight: '800',
-    marginLeft: 2,
   },
   quickAddLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '700',
+    color: THEME.colors.textMuted,
     marginBottom: 6,
     marginTop: 4,
   },
-  // İlaç Günleri Grid
   medDaysGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1002,54 +980,88 @@ const styles = StyleSheet.create({
   },
   medDayChip: {
     flex: 1,
-    minWidth: 42,
-    backgroundColor: '#FFFFFF',
+    minWidth: 38,
+    backgroundColor: THEME.colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderColor: THEME.colors.border,
+    borderRadius: THEME.radii.input,
     paddingVertical: 8,
     alignItems: 'center',
   },
   medDayChipActive: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#6366F1',
+    backgroundColor: THEME.colors.medication.badgeBg,
+    borderColor: THEME.colors.medication.actionBg,
   },
   medDayChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '700',
+    color: THEME.colors.textMuted,
   },
   medDayChipTextActive: {
-    color: '#4338CA',
-    fontWeight: '700',
+    color: THEME.colors.medication.text,
   },
   medDayStatusText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: THEME.colors.textMuted,
     marginTop: 2,
     fontWeight: '700',
   },
   medDayStatusTextActive: {
-    color: '#4F46E5',
+    color: THEME.colors.medication.actionBg,
   },
-  // İlaç Erteleme Bilgi Kutusu
   medSnoozeBanner: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: THEME.colors.status.warningBg,
     borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 20,
+    borderColor: THEME.colors.status.warningBorder,
+    borderRadius: THEME.radii.container,
+    padding: 14,
+    marginBottom: 14,
   },
   medSnoozeTitle: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#92400E',
+    fontWeight: '800',
+    color: THEME.colors.status.warningText,
     marginBottom: 4,
   },
   medSnoozeText: {
     fontSize: 12,
-    color: '#B45309',
+    color: THEME.colors.status.warningText,
     lineHeight: 17,
+  },
+  ruleCard: {
+    backgroundColor: THEME.colors.water.card,
+    borderWidth: 1,
+    borderColor: THEME.colors.water.border,
+    borderRadius: THEME.radii.container,
+    padding: 14,
+    marginBottom: 16,
+  },
+  ruleCardTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: THEME.colors.water.text,
+    marginBottom: 4,
+  },
+  ruleCardBody: {
+    fontSize: 12,
+    color: THEME.colors.water.text,
+    lineHeight: 18,
+  },
+  saveButton: {
+    borderRadius: THEME.radii.pill,
+    paddingVertical: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+    marginBottom: 20,
+    elevation: 2,
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
 });

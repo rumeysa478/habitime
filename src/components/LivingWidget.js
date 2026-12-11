@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { getWidgetStage } from '../data/widgetThemes';
 import PlantWidget from './widgets/PlantWidget';
 import RecoveryWidget from './widgets/RecoveryWidget';
+import THEME from '../theme/theme';
 
 export default function LivingWidget({
   activeWidgetId = 'flower_tier_1',
@@ -16,7 +17,7 @@ export default function LivingWidget({
   onOpenShop,
   onQuickWater,
 }) {
-  const { tier, stage, healthPercent: percent } = getWidgetStage(
+  const { tier, healthPercent: percent } = getWidgetStage(
     activeWidgetId,
     healthPercent
   );
@@ -25,35 +26,43 @@ export default function LivingWidget({
   const [showShare, setShowShare] = useState(false);
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isWaterTheme ? styles.waterCard : styles.healthCard]}>
       {/* Üst Başlık ve Aksiyon Rozetleri */}
       <View style={styles.header}>
-        <View style={styles.headerTitleRow}>
-          <Text style={styles.headerTitle}>
-            {isWaterTheme ? '🌱 Yasayan Çiçek' : '🧸 Şifa Maskotu'}
+        <View style={styles.headerTitleGroup}>
+          <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
+            {isWaterTheme ? '🌱 Yaşayan Çiçek' : '🧸 Şifa Maskotu'}
           </Text>
-          <View style={styles.tierBadge}>
-            <Text style={styles.tierBadgeText}>{tier.name}</Text>
+          <View style={[styles.tierBadge, isWaterTheme ? styles.waterBadge : styles.healthBadge]}>
+            <Text
+              style={[styles.tierBadgeText, isWaterTheme ? styles.waterBadgeText : styles.healthBadgeText]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {tier.name}
+            </Text>
           </View>
         </View>
 
         <View style={styles.headerActions}>
           <TouchableOpacity
-            style={styles.shareToggleBtn}
+            style={styles.headerPillBtn}
             onPress={() => setShowShare(!showShare)}
-            activeOpacity={0.7}
+            activeOpacity={0.75}
           >
-            <Text style={styles.shareToggleBtnText}>
+            <Text style={styles.headerPillBtnText} numberOfLines={1}>
               {showShare ? '✕ Kapat' : '📢 Paylaş'}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.shopButton}
+            style={styles.headerPillBtn}
             onPress={onOpenShop}
-            activeOpacity={0.7}
+            activeOpacity={0.75}
           >
-            <Text style={styles.shopButtonText}>🪴 Pazar</Text>
+            <Text style={styles.headerPillBtnText} numberOfLines={1}>
+              🪴 Pazar
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -80,17 +89,20 @@ export default function LivingWidget({
         />
       )}
 
-      {/* Alt Hızlı Aksiyon (Kanıt Ekle / Sula) */}
+      {/* Alt Hızlı Aksiyon */}
       {onQuickWater && (
         <TouchableOpacity
-          style={styles.quickWaterBtn}
+          style={[
+            styles.quickActionBtn,
+            isWaterTheme ? styles.waterActionBtn : styles.healthActionBtn,
+          ]}
           onPress={onQuickWater}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
-          <Text style={styles.quickWaterText}>
+          <Text style={styles.quickActionText} numberOfLines={1} adjustsFontSizeToFit>
             {isWaterTheme
-              ? '⭐📸 su iç ve büyüt'
-              : '⭐📸 ilaç al ve iyileştir'}
+              ? '💧 Su İç ve Büyüt (Kanıt Ekle)'
+              : '💊 İlaç Al ve İyileştir (Doz Ekle)'}
           </Text>
         </TouchableOpacity>
       )}
@@ -100,85 +112,103 @@ export default function LivingWidget({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#7ED957',
-    borderRadius: 28,
-    padding: 18,
-    marginHorizontal: 16,
+    borderRadius: THEME.radii.card,
+    padding: 16,
+    marginHorizontal: THEME.spacing.gutter,
     marginTop: 8,
-    marginBottom: 16,
-    elevation: 3,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    marginBottom: 14,
+    borderWidth: 1,
+    ...THEME.shadows.card,
+  },
+  waterCard: {
+    backgroundColor: THEME.colors.living.card,
+    borderColor: THEME.colors.living.border,
+  },
+  healthCard: {
+    backgroundColor: '#F5F3FF',
+    borderColor: '#DDD6FE',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
   },
-  headerTitleRow: {
+  headerTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    flexWrap: 'wrap',
+    flex: 1,
+    flexShrink: 1,
+    gap: 6,
+    minWidth: 150,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: -0.3,
+    fontSize: 16,
+    fontWeight: '800',
+    color: THEME.colors.textPrimary,
+    flexShrink: 1,
   },
   tierBadge: {
-    backgroundColor: '#A8F368',
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
+    maxWidth: 160,
+  },
+  waterBadge: {
+    backgroundColor: THEME.colors.living.container,
+  },
+  healthBadge: {
+    backgroundColor: '#EDE9FE',
   },
   tierBadgeText: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#000000',
+    fontWeight: '700',
+  },
+  waterBadgeText: {
+    color: THEME.colors.living.text,
+  },
+  healthBadgeText: {
+    color: '#5B21B6',
   },
   headerActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
+    flexShrink: 0,
   },
-  shareToggleBtn: {
-    backgroundColor: '#A8F368',
+  headerPillBtn: {
+    backgroundColor: THEME.colors.surface,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 9999,
+    borderRadius: THEME.radii.pill,
   },
-  shareToggleBtnText: {
+  headerPillBtnText: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#000000',
+    fontWeight: '700',
+    color: THEME.colors.textSecondary,
   },
-  shopButton: {
-    backgroundColor: '#A8F368',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 9999,
-  },
-  shopButtonText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#000000',
-  },
-  quickWaterBtn: {
-    marginTop: 10,
-    backgroundColor: '#FFD166',
-    borderRadius: 9999,
-    height: 48,
+  quickActionBtn: {
+    marginTop: 8,
+    borderRadius: THEME.radii.pill,
+    height: 44,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
   },
-  quickWaterText: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: '#FF8500',
-    letterSpacing: 0.3,
+  waterActionBtn: {
+    backgroundColor: THEME.colors.living.fill,
+  },
+  healthActionBtn: {
+    backgroundColor: '#6366F1',
+  },
+  quickActionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });
