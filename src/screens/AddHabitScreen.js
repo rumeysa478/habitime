@@ -236,7 +236,7 @@ export default function AddHabitScreen({ navigation }) {
               ]}
               numberOfLines={1}
             >
-              💧 Su Takibi
+              💧 {t('habit_type_water').replace('💧 ', '')}
             </Text>
           </TouchableOpacity>
 
@@ -247,8 +247,8 @@ export default function AddHabitScreen({ navigation }) {
             ]}
             onPress={() => {
               setHabitType('medication');
-              if (!title || title.includes('Su')) {
-                setTitle('💊 Sabah Vitamini');
+              if (!title || title.includes('Su') || title.includes('Water')) {
+                setTitle(t('habit_name_placeholder_med'));
               }
             }}
           >
@@ -259,7 +259,7 @@ export default function AddHabitScreen({ navigation }) {
               ]}
               numberOfLines={1}
             >
-              💊 İlaç Takibi
+              💊 {t('habit_type_med').replace('💊 ', '')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -267,14 +267,14 @@ export default function AddHabitScreen({ navigation }) {
         {/* Alışkanlık Adı Alanı */}
         <View style={styles.sectionCard}>
           <Text style={styles.label}>
-            {isMedication ? '💊 İlaç Adı / Açıklaması' : '📝 Alışkanlık Adı'}
+            {isMedication ? `💊 ${t('habit_name_label')}` : `📝 ${t('habit_name_label')}`}
           </Text>
           <TextInput
             style={styles.input}
             placeholder={
               isMedication
-                ? 'Örn: Sabah Vitamini, Antibiyotik...'
-                : 'Örn: Günlük Su Hedefi...'
+                ? t('habit_name_placeholder_med')
+                : t('habit_name_placeholder_water')
             }
             placeholderTextColor={THEME.colors.textMuted}
             value={title}
@@ -301,7 +301,7 @@ export default function AddHabitScreen({ navigation }) {
         {!isMedication && (
           <>
             <View style={styles.sectionCard}>
-              <Text style={styles.label}>💧 Günlük Su Hedefi (Litre)</Text>
+              <Text style={styles.label}>💧 {t('habit_daily_target_liters')}</Text>
               <Text style={styles.helperText}>
                 Günlük hedef litre dolduğunda alışkanlık tamamlandı olarak işaretlenir.
               </Text>

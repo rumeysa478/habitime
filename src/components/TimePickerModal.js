@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];

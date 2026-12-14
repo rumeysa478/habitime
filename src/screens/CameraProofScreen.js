@@ -24,6 +24,7 @@ import {
   testApiKey,
 } from '../services/visionAi';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function CameraProofScreen({ route, navigation }) {
   const {

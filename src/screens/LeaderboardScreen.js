@@ -23,8 +23,10 @@ import {
 } from '../data/dailyChallenges';
 import { getHabits } from '../services/storage';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function LeaderboardScreen() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('global'); // 'global' | 'friends'
   const [leaderboardData, setLeaderboardData] = useState(null);
   const [profile, setProfile] = useState(null);
