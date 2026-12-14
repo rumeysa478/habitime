@@ -19,6 +19,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import THEME from '../../theme/theme';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * İlaç/Sağlık Alışkanlığına Bağlı Yaşayan İyileşme Widget'ı (RecoveryWidget)
@@ -31,6 +32,7 @@ export default function RecoveryWidget({
   triggerBounce = false,
   onPress,
 }) {
+  const { t } = useLanguage();
   const bounceAnim = useRef(new Animated.Value(1)).current;
   const sparkleAnim = useRef(new Animated.Value(0)).current;
 

@@ -127,10 +127,10 @@ export default function WidgetShopScreen() {
             ]}
           >
             {isActive
-              ? '✓ Aktif Maskot'
+              ? t('shop_active_mascot_btn')
               : isUnlocked
-              ? 'Kullan'
-              : `🔓 ${item.cost} Puanla Aç`}
+              ? t('shop_use_btn')
+              : t('shop_unlock_cost_btn', { cost: item.cost })}
           </Text>
         </TouchableOpacity>
       </View>
@@ -142,11 +142,11 @@ export default function WidgetShopScreen() {
       {/* Üst Bakiye Başlığı */}
       <View style={styles.balanceHeader}>
         <View style={styles.balanceLeft}>
-          <Text style={styles.balanceLabel}>Toplam Puanınız</Text>
-          <Text style={styles.balanceAmount}>🪙 {profile?.totalScore || 0} Puan</Text>
+          <Text style={styles.balanceLabel}>{t('shop_total_points')}</Text>
+          <Text style={styles.balanceAmount}>{t('shop_points_value', { score: profile?.totalScore || 0 })}</Text>
         </View>
         <Text style={styles.balanceHint}>
-          Doğrulanan her kanıt ve yarışma ile puan kazanırsınız.
+          {t('shop_balance_hint')}
         </Text>
       </View>
 

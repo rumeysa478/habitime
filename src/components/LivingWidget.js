@@ -4,6 +4,7 @@ import { getWidgetStage } from '../data/widgetThemes';
 import PlantWidget from './widgets/PlantWidget';
 import RecoveryWidget from './widgets/RecoveryWidget';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function LivingWidget({
   activeWidgetId = 'flower_tier_1',
@@ -17,6 +18,7 @@ export default function LivingWidget({
   onOpenShop,
   onQuickWater,
 }) {
+  const { t } = useLanguage();
   const { tier, healthPercent: percent } = getWidgetStage(
     activeWidgetId,
     healthPercent
@@ -31,7 +33,7 @@ export default function LivingWidget({
       <View style={styles.header}>
         <View style={styles.headerTitleGroup}>
           <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
-            {isWaterTheme ? '🌱 Yaşayan Çiçek' : '🧸 Şifa Maskotu'}
+            {isWaterTheme ? t('widget_living_flower') : t('widget_healing_mascot')}
           </Text>
           <View style={[styles.tierBadge, isWaterTheme ? styles.waterBadge : styles.healthBadge]}>
             <Text
@@ -51,7 +53,7 @@ export default function LivingWidget({
             activeOpacity={0.75}
           >
             <Text style={styles.headerPillBtnText} numberOfLines={1}>
-              {showShare ? '✕ Kapat' : '📢 Paylaş'}
+              {showShare ? t('widget_close') : t('widget_share')}
             </Text>
           </TouchableOpacity>
 
@@ -61,7 +63,7 @@ export default function LivingWidget({
             activeOpacity={0.75}
           >
             <Text style={styles.headerPillBtnText} numberOfLines={1}>
-              🪴 Pazar
+              {t('widget_shop')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -101,8 +103,8 @@ export default function LivingWidget({
         >
           <Text style={styles.quickActionText} numberOfLines={1} adjustsFontSizeToFit>
             {isWaterTheme
-              ? '💧 Su İç ve Büyüt (Kanıt Ekle)'
-              : '💊 İlaç Al ve İyileştir (Doz Ekle)'}
+              ? t('widget_water_action')
+              : t('widget_med_action')}
           </Text>
         </TouchableOpacity>
       )}

@@ -19,6 +19,7 @@ import Svg, {
   G,
 } from 'react-native-svg';
 import THEME from '../../theme/theme';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * Su Alışkanlığına Bağlı Yaşayan Bitki Widget'ı (PlantWidget)
@@ -32,6 +33,7 @@ export default function PlantWidget({
   triggerBounce = false,
   onPress,
 }) {
+  const { t } = useLanguage();
   const bounceAnim = useRef(new Animated.Value(1)).current;
   const dropletAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
@@ -83,8 +85,8 @@ export default function PlantWidget({
   const percent = Math.min(100, Math.max(0, Number(progressPercent) || 0));
 
   let stage = 1;
-  let stageTitle = '🌱 Uyanan Tohum';
-  let stageDescription = 'Günün ilk suyunu bekliyor.';
+  let stageTitle = t('plant_stage_0_title');
+  let stageDescription = t('plant_stage_0_desc');
 
   if (percent >= 90) {
     stage = 4;
@@ -96,8 +98,8 @@ export default function PlantWidget({
     stageDescription = 'Düzenli su içtikçe yaprakları parlıyor.';
   } else if (percent >= 25) {
     stage = 2;
-    stageTitle = '🌱 Büyüyen Filiz';
-    stageDescription = 'İlk yudumlarla birlikte filizlendi.';
+    stageTitle = t('plant_stage_1_title');
+    stageDescription = t('plant_stage_1_desc');
   }
 
   const handleShare = async () => {
@@ -272,7 +274,7 @@ export default function PlantWidget({
             </View>
 
             <Text style={styles.intakeSummaryText} numberOfLines={1}>
-              💧 Bugün:{' '}
+              {t('plant_today')}
               <Text style={styles.boldText}>{Number(totalIntake).toFixed(2)} L</Text> / {Number(targetIntake).toFixed(2)} L
             </Text>
           </View>
