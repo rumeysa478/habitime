@@ -31,6 +31,8 @@ Erteleme mekanizması sınırlandırılmış olup, süre dolduğunda kullanıcı
 - ⏳ **Sınırlı Erteleme (Snooze) Mekanizması:** En fazla **3 kez 30'ar dakika** erteleme hakkı.
 - 🚨 **Zorlayıcı Alarm & Titreşim:** Erteleme hakları tükendiğinde, su kabı kanıtı onaylanana kadar devam eden sürekli titreşimli zorunlu mod devreye girer.
 - 💡 **"Biliyor Muydunuz?" Bilgi Kartları:** Bildirimlerde ve görev ekranlarında kullanıcıyı motive eden 16+ bilimsel ve psikolojik hap bilgi.
+- 🌐 **Çoklu Dil Desteği (Türkçe / İngilizce):** Profil ekranından tek dokunuşla **Türkçe** ve **İngilizce** arasında geçiş yapılabilir; dil tercihi cihazda kalıcı olarak saklanır.
+- 💊 **İlaç Takibi & Şifa Maskotu:** Su takibine ek olarak günlük ilaç doz saatleri tanımlanabilir ve `RecoveryWidget` ile ilaç disiplini takip edilebilir.
 
 ---
 
@@ -53,11 +55,19 @@ Erteleme mekanizması sınırlandırılmış olup, süre dolduğunda kullanıcı
 Habitime/
 ├── src/
 │   ├── components/
+│   │   ├── widgets/
+│   │   │   ├── PlantWidget.js       # Su tüketimine bağlı yaşayan bitki SVG widget'ı
+│   │   │   └── RecoveryWidget.js    # İlaç dozuna bağlı yaşayan şifa maskotu widget'ı
 │   │   ├── LivingWidget.js          # Yaşayan maskot bileşeni ve sağlık durumu
 │   │   └── TimePickerModal.js       # Standart alarm saat ve dakika seçici modalı
+│   ├── context/
+│   │   └── LanguageContext.js       # Çoklu dil (TR / EN) yönetimi ve kalıcı depolama
 │   ├── data/
 │   │   ├── dailyChallenges.js       # Haftalık yarışma görevleri ve havuz
-│   │   └── didYouKnow.js            # "Biliyor muydunuz?" bilgi havuzu (16+ bilimsel not)
+│   │   ├── didYouKnow.js            # "Biliyor muydunuz?" bilgi havuzu (16+ bilimsel not)
+│   │   └── widgetThemes.js          # Maskot temaları ve evrim aşamaları
+│   ├── i18n/
+│   │   └── translations.js          # Türkçe ve İngilizce çeviri sözlükleri
 │   ├── screens/
 │   │   ├── HomeScreen.js            # Ana ekran, yaşayan widget, su barı ve kart listesi
 │   │   ├── AddHabitScreen.js        # Yeni alışkanlık ve alarm saat seçimi
