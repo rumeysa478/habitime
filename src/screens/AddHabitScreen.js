@@ -16,6 +16,7 @@ import { scheduleHabitNotification } from '../services/notifications';
 import { getUserProfile } from '../services/userService';
 import TimePickerModal from '../components/TimePickerModal';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 const PRESET_INTERVALS = [15, 30, 45, 60, 120, 180];
 const WATER_SUGGESTIONS = ['💧 2.5 L Günlük Su Hedefi', '🌊 Sabah Suyu', '🏃 Spor & Antrenman Suyu', '💦 Masa Başı Su Takibi'];
@@ -35,6 +36,7 @@ const DAY_LABELS = {
 };
 
 export default function AddHabitScreen({ navigation }) {
+  const { t } = useLanguage();
   const [habitType, setHabitType] = useState('water'); // 'water' | 'medication'
   const [title, setTitle] = useState('');
   const [intervalMinutes, setIntervalMinutes] = useState('60');
@@ -72,8 +74,8 @@ export default function AddHabitScreen({ navigation }) {
   const openTimePicker = (dayKey, field) => {
     const currentVal =
       daysConfig[dayKey]?.[field] || (field === 'startHour' ? '09:00' : '23:00');
-    const dayName = DAY_LABELS[dayKey] || '';
-    const fieldName = field === 'startHour' ? 'Başlangıç Saati' : 'Bitiş Saati';
+    const dayName = t(`day_${dayKey}`) || '';
+    const fieldName = field === 'startHour' ? t('habit_start_hour') : t('habit_end_hour');
     setPickerModal({
       visible: true,
       dayKey,
@@ -90,7 +92,7 @@ export default function AddHabitScreen({ navigation }) {
       dayKey: null,
       field: null,
       initialTime: '08:00',
-      title: 'İlaç Doz Saati Ekle',
+      title: t('habit_add_med_time'),
       mode: 'medicationDose',
     });
   };
@@ -108,7 +110,7 @@ export default function AddHabitScreen({ navigation }) {
 
   const removeMedicationTime = (timeToRemove) => {
     if (medicationTimes.length <= 1) {
-      Alert.alert('Uyarı', 'En az bir ilaç doz saati bulunmalıdır.');
+      Alert.alert(t('common_error'), t('habit_error_med_times'));
       return;
     }
     setMedicationTimes((prev) => prev.filter((t) => t !== timeToRemove));
@@ -153,25 +155,25 @@ export default function AddHabitScreen({ navigation }) {
   const handleSave = async () => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      Alert.alert('Eksik Bilgi', 'Lütfen alışkanlık adını girin.');
+      Alert.alert(t('habit_error_title'), t('habit_error_name'));
       return;
     }
 
     if (isMedication) {
       if (!medicationTimes || medicationTimes.length === 0) {
-        Alert.alert('Eksik Bilgi', 'Lütfen en az bir ilaç doz saati ekleyin.');
+        Alert.alert(t('habit_error_title'), t('habit_error_med_times'));
         return;
       }
     } else {
       const minutes = parseInt(intervalMinutes, 10);
       if (isNaN(minutes) || minutes <= 0) {
-        Alert.alert('Geçersiz Süre', "Lütfen 0'dan büyük geçerli bir dakika değeri girin.");
+        Alert.alert(t('common_error'), t('habit_interval_label'));
         return;
       }
 
       const targetLiters = parseFloat(dailyTargetLiters);
       if (isNaN(targetLiters) || targetLiters <= 0) {
-        Alert.alert('Geçersiz Hedef', 'Lütfen geçerli bir günlük su hedefi girin.');
+        Alert.alert(t('common_error'), t('habit_daily_target_liters'));
         return;
       }
     }
@@ -197,7 +199,7 @@ export default function AddHabitScreen({ navigation }) {
 
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Hata', 'Alışkanlık kaydedilirken bir sorun oluştu.');
+      Alert.alert(t('common_error'), t('habit_error_save'));
       console.error(error);
     } finally {
       setIsSubmitting(false);

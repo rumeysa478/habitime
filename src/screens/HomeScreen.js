@@ -33,8 +33,10 @@ import { getStoredApiKey, setStoredApiKey, testApiKey } from '../services/vision
 import { getUserProfile } from '../services/userService';
 import LivingWidget from '../components/LivingWidget';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function HomeScreen({ navigation }) {
+  const { t } = useLanguage();
   const [habits, setHabits] = useState([]);
   const [profile, setProfile] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,11 +63,11 @@ export default function HomeScreen({ navigation }) {
     setIsTestingKey(false);
     if (result.success) {
       Alert.alert(
-        '✓ Bağlantı Başarılı',
-        `API anahtarı doğrulandı!\nAktif Kullanılacak Model: ${result.model}`
+        t('home_conn_success'),
+        t('home_conn_success_msg', { model: result.model })
       );
     } else {
-      Alert.alert('Bağlantı Hatası', result.error || 'API anahtarı geçersiz.');
+      Alert.alert(t('home_conn_error'), result.error || t('home_conn_error_default'));
     }
   };
 
@@ -74,9 +76,9 @@ export default function HomeScreen({ navigation }) {
     const result = await testApiKey(inputApiKey);
     setShowApiKeyModal(false);
     if (result.success) {
-      Alert.alert('Kaydedildi', `API anahtarı kaydedildi ve model bağlandı (${result.model}).`);
+      Alert.alert(t('home_saved'), t('home_api_saved_model', { model: result.model }));
     } else {
-      Alert.alert('Kaydedildi', 'API anahtarı kaydedildi.');
+      Alert.alert(t('home_saved'), t('home_api_saved'));
     }
   };
 
@@ -140,8 +142,8 @@ export default function HomeScreen({ navigation }) {
   const handleSnooze = async (item) => {
     if (!isWithinActiveHours(item)) {
       Alert.alert(
-        '💤 Uyku Modu',
-        `"${item.title}" şu an aktif saat aralığı (${getTodayHoursText(item)}) dışındadır. Uyku saatlerinde bildirimler sessize alınır.`
+        t('home_sleep_mode_title'),
+        t('home_sleep_mode_msg', { title: item.title, hours: getTodayHoursText(item) })
       );
       return;
     }
@@ -159,11 +161,11 @@ export default function HomeScreen({ navigation }) {
         const remaining = 3 - (updated ? updated.snoozeCount : currentSnooze + 1);
 
         Alert.alert(
-          `⏳ ${snoozeMins} Dakika Ertelendi`,
-          `Hatırlatma ${snoozeMins} dakika sonraya planlandı.\n\nKalan erteleme hakkınız: ${remaining}/3\n\n💡 Biliyor muydunuz?\n"${fact.fact}"`
+          t('home_snoozed_title', { mins: snoozeMins }),
+          t('home_snoozed_msg', { mins: snoozeMins, remaining, fact: fact.fact })
         );
       } catch (error) {
-        Alert.alert('Hata', 'Erteleme işlemi gerçekleştirilemedi.');
+        Alert.alert(t('common_error'), t('home_snooze_error'));
         console.error(error);
       }
     } else {
@@ -177,14 +179,14 @@ export default function HomeScreen({ navigation }) {
     startPersistentVibration();
 
     const isMedication = item.type === 'medication';
-    const proofTargetText = isMedication ? 'ilaç kutusu veya tablet' : 'su bardağı';
+    const proofTargetText = isMedication ? t('home_proof_target_med') : t('home_proof_target_water');
 
     Alert.alert(
-      '🚨 Zorunlu Kanıt Modu',
-      `3 erteleme hakkınız doldu! Telefonunuz bir ${proofTargetText} fotoğrafı çekip yapay zekâya onaylatana kadar titremeye devam edecektir.`,
+      t('home_mandatory_title'),
+      t('home_mandatory_msg', { target: proofTargetText }),
       [
         {
-          text: '📸 Hemen Kanıtla & Sustur',
+          text: t('home_mandatory_btn'),
           onPress: () => handleOpenProofCamera(item, 'mandatory'),
         },
       ],
@@ -225,15 +227,15 @@ export default function HomeScreen({ navigation }) {
   // Alışkanlığı Sıfırla
   const handleReset = async (item) => {
     const isMedication = item.type === 'medication';
-    const textTarget = isMedication ? 'ilaç dozlarını' : 'su tüketimini';
+    const textTarget = isMedication ? t('home_reset_target_med') : t('home_reset_target_water');
 
     Alert.alert(
-      'Bugünü Sıfırla',
-      `"${item.title}" için bugünkü ${textTarget} sıfırlayıp baştan başlatmak istiyor musunuz?`,
+      t('home_reset_title'),
+      t('home_reset_msg', { title: item.title, target: textTarget }),
       [
-        { text: 'Vazgeç', style: 'cancel' },
+        { text: t('home_reset_cancel'), style: 'cancel' },
         {
-          text: 'Sıfırla',
+          text: t('home_reset_confirm'),
           style: 'destructive',
           onPress: async () => {
             await resetHabit(item.id);
@@ -247,12 +249,12 @@ export default function HomeScreen({ navigation }) {
   // Alışkanlık Silme
   const handleDelete = (id, title) => {
     Alert.alert(
-      'Alışkanlığı Sil',
-      `"${title}" alışkanlığını silmek istediğinizden emin misiniz?`,
+      t('home_delete_title'),
+      t('home_delete_msg', { title }),
       [
-        { text: 'Vazgeç', style: 'cancel' },
+        { text: t('home_reset_cancel'), style: 'cancel' },
         {
-          text: 'Sil',
+          text: t('common_delete'),
           style: 'destructive',
           onPress: async () => {
             if (activeAlertHabit && activeAlertHabit.id === id) {
@@ -270,13 +272,13 @@ export default function HomeScreen({ navigation }) {
   // Anında Bildirim Testi
   const handleTestNotification = async () => {
     try {
-      await sendInstantNotification('Habitime Su Hatırlatıcısı');
+      await sendInstantNotification(t('home_notif_title'));
       Alert.alert(
-        '🔔 Bildirim Gönderildi',
-        'Bildirim merkezinizi veya kilit ekranınızı kontrol edin.'
+        t('home_notif_sent_title'),
+        t('home_notif_sent_msg')
       );
     } catch (error) {
-      Alert.alert('Bildirim Hatası', 'Bildirim izni verilmemiş olabilir.');
+      Alert.alert(t('home_notif_error_title'), t('home_notif_error_msg'));
     }
   };
 
@@ -296,7 +298,7 @@ export default function HomeScreen({ navigation }) {
     if (!item?.daysConfig) return '09:00 - 23:00';
     const dayKey = DAY_KEYS[new Date().getDay()];
     const setting = item.daysConfig[dayKey];
-    if (!setting || !setting.active) return 'Bugün Pasif';
+    if (!setting || !setting.active) return t('home_today_inactive');
     return `${setting.startHour || '09:00'} - ${setting.endHour || '23:00'}`;
   };
 
@@ -325,7 +327,7 @@ export default function HomeScreen({ navigation }) {
       : currentIntake >= targetLiters;
 
     const isWorkingHours = isWithinActiveHours(item);
-    const snoozeDurationText = isMedication ? '15 dk' : '30 dk';
+    const snoozeDurationText = t('home_snooze_min', { mins: isMedication ? 15 : 30 });
 
     return (
       <View
@@ -355,8 +357,8 @@ export default function HomeScreen({ navigation }) {
               </Text>
               <Text style={styles.intervalSubtext} numberOfLines={2} ellipsizeMode="tail">
                 {isMedication
-                  ? `İlaç Takibi • Günde ${targetDoses} doz`
-                  : `Su Takibi • Hedef: ${targetLiters.toFixed(2)} L / gün`}
+                  ? t('home_med_subtitle', { doses: targetDoses })
+                  : t('home_water_subtitle', { liters: targetLiters.toFixed(2) })}
               </Text>
             </View>
           </View>
@@ -384,8 +386,8 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.metricRow}>
             <Text style={styles.metricLabel} numberOfLines={1} ellipsizeMode="tail">
               {isMedication
-                ? `Günlük ilaç dozu: ${currentDoses} / ${targetDoses} doz`
-                : `Günlük su tüketimi: ${currentIntake.toFixed(2)} / ${targetLiters.toFixed(2)} L`}
+                ? t('home_med_progress', { current: currentDoses, target: targetDoses })
+                : t('home_water_progress', { current: currentIntake.toFixed(2), target: targetLiters.toFixed(2) })}
             </Text>
             <Text
               style={[
@@ -419,7 +421,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.neutralBadgeText} numberOfLines={1}>
               {isWorkingHours
                 ? `🕒 ${getTodayHoursText(item)}`
-                : `💤 Uyku Modu (${getTodayHoursText(item)})`}
+                : t('home_sleep_badge', { hours: getTodayHoursText(item) })}
             </Text>
           </View>
 
@@ -437,7 +439,7 @@ export default function HomeScreen({ navigation }) {
                 ]}
                 numberOfLines={1}
               >
-                ✓ Son kanıt: {formatProofTime(item.lastProofAt)}
+                {t('home_last_proof', { time: formatProofTime(item.lastProofAt) })}
               </Text>
             </View>
           )}
@@ -456,7 +458,7 @@ export default function HomeScreen({ navigation }) {
                 ]}
                 numberOfLines={1}
               >
-                ⏳ Erteleme: {currentSnooze}/{maxSnooze}
+                {t('home_snooze_badge', { current: currentSnooze, max: maxSnooze })}
               </Text>
             </View>
           )}
@@ -464,7 +466,7 @@ export default function HomeScreen({ navigation }) {
           {isGoalCompleted && (
             <View style={[styles.pillBadge, styles.completedPillBadge]}>
               <Text style={styles.completedPillBadgeText} numberOfLines={1}>
-                ✓ Hedef Tamamlandı
+                {t('home_goal_completed')}
               </Text>
             </View>
           )}
@@ -472,7 +474,7 @@ export default function HomeScreen({ navigation }) {
           {isAlertActive && (
             <View style={[styles.pillBadge, styles.dangerBadge]}>
               <Text style={styles.dangerBadgeText} numberOfLines={1}>
-                🚨 Zorunlu Mod Aktif
+                {t('home_mandatory_active')}
               </Text>
             </View>
           )}
@@ -499,10 +501,10 @@ export default function HomeScreen({ navigation }) {
           >
             <Text style={styles.primaryActionText} numberOfLines={1} adjustsFontSizeToFit>
               {isAlertActive
-                ? '📸 Sustur & Kanıtla'
+                ? t('home_btn_silence_prove')
                 : isGoalCompleted
-                ? '📸 Ek Kanıt Ekle'
-                : '📸 Kanıt Ekle'}
+                ? t('home_btn_extra_proof')
+                : t('home_btn_add_proof')}
             </Text>
           </TouchableOpacity>
 
@@ -513,7 +515,7 @@ export default function HomeScreen({ navigation }) {
               onPress={() => handleReset(item)}
             >
               <Text style={styles.secondaryActionText} numberOfLines={1} adjustsFontSizeToFit>
-                🔄 Sıfırla
+                {t('home_btn_reset')}
               </Text>
             </TouchableOpacity>
           ) : (
@@ -535,8 +537,8 @@ export default function HomeScreen({ navigation }) {
                 adjustsFontSizeToFit
               >
                 {remainingSnooze === 0
-                  ? '🚨 Hak Bitti'
-                  : `⏳ Ertele (${snoozeDurationText})`}
+                  ? t('home_btn_no_snooze')
+                  : t('home_btn_snooze', { duration: snoozeDurationText })}
               </Text>
             </TouchableOpacity>
           )}
@@ -564,7 +566,7 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.scoreRow}>
             <View style={styles.scorePillSmall}>
               <Text style={styles.scorePillSmallText} numberOfLines={1}>
-                🪙 {profile?.totalScore || 0} Puan
+                {t('home_score_points', { score: profile?.totalScore || 0 })}
               </Text>
             </View>
             {profile?.isDoublePointsActiveToday && (
@@ -599,17 +601,17 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.alertBanner}>
           <View style={styles.alertBannerContent}>
             <Text style={styles.alertBannerTitle}>
-              🚨 Zorunlu Mod: Titreşim Aktif
+              {t('home_alert_banner_title')}
             </Text>
             <Text style={styles.alertBannerSubtitle}>
-              "{activeAlertHabit.title}" için 3 erteleme hakkı doldu. Kanıt fotoğrafı onaylanana kadar uyarı devam eder.
+              {t('home_alert_banner_sub', { title: activeAlertHabit.title })}
             </Text>
           </View>
           <TouchableOpacity
             style={styles.alertBannerButton}
             onPress={() => handleOpenProofCamera(activeAlertHabit)}
           >
-            <Text style={styles.alertBannerButtonText}>📸 Kanıtla</Text>
+            <Text style={styles.alertBannerButtonText}>{t('home_alert_banner_btn')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -669,7 +671,7 @@ export default function HomeScreen({ navigation }) {
                 activeOpacity={0.85}
               >
                 <Text style={styles.quickProofPillText} numberOfLines={1} adjustsFontSizeToFit>
-                  💧 Hızlı Kanıt (+250 ml)
+                  {t('home_quick_proof')}
                 </Text>
               </TouchableOpacity>
 
@@ -679,7 +681,7 @@ export default function HomeScreen({ navigation }) {
                 activeOpacity={0.8}
               >
                 <Text style={styles.quickToolBtnText} numberOfLines={1}>
-                  🔔 Bildirim
+                  {t('home_quick_notif')}
                 </Text>
               </TouchableOpacity>
 
@@ -698,9 +700,9 @@ export default function HomeScreen({ navigation }) {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyIcon}>🌱</Text>
-            <Text style={styles.emptyTitle}>Henüz alışkanlık eklenmedi</Text>
+            <Text style={styles.emptyTitle}>{t('home_empty_title')}</Text>
             <Text style={styles.emptySubtitle}>
-              Sağ alttaki + butonuna basarak ilk su veya ilaç alışkanlığınızı oluşturun.
+              {t('home_empty_sub')}
             </Text>
           </View>
         }
@@ -724,9 +726,9 @@ export default function HomeScreen({ navigation }) {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>🔑 Gemini Vision API Anahtarı</Text>
+            <Text style={styles.modalTitle}>{t('home_api_modal_title')}</Text>
             <Text style={styles.modalSubtitle}>
-              Yapay zekâ ile su kabı ve ilaç doğrulaması için Google AI Studio API anahtarınızı girin.
+              {t('home_api_modal_sub')}
             </Text>
 
             <TextInput
@@ -746,7 +748,7 @@ export default function HomeScreen({ navigation }) {
                 disabled={isTestingKey}
               >
                 <Text style={styles.modalTestText}>
-                  {isTestingKey ? 'Test ediliyor...' : '⚡ Test Et'}
+                  {isTestingKey ? t('home_api_testing') : t('home_api_test')}
                 </Text>
               </TouchableOpacity>
 
@@ -754,14 +756,14 @@ export default function HomeScreen({ navigation }) {
                 style={styles.modalCancelBtn}
                 onPress={() => setShowApiKeyModal(false)}
               >
-                <Text style={styles.modalCancelText}>Kapat</Text>
+                <Text style={styles.modalCancelText}>{t('home_api_close')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={styles.modalSaveBtn}
                 onPress={handleSaveApiKey}
               >
-                <Text style={styles.modalSaveText}>Kaydet</Text>
+                <Text style={styles.modalSaveText}>{t('common_save')}</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -14,6 +14,7 @@ import {
 import { updateHabit, DEFAULT_DAYS_CONFIG } from '../services/storage';
 import TimePickerModal from '../components/TimePickerModal';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 const PRESET_INTERVALS = [15, 30, 45, 60, 120, 180];
 const PRESET_TARGETS = [1.5, 2.0, 2.5, 3.0, 3.5];
@@ -31,6 +32,7 @@ const DAY_LABELS = {
 };
 
 export default function EditHabitScreen({ route, navigation }) {
+  const { t } = useLanguage();
   const { habit } = route.params || {};
   const isMedication = habit?.type === 'medication';
 
@@ -106,7 +108,7 @@ export default function EditHabitScreen({ route, navigation }) {
 
   const removeMedicationTime = (timeToRemove) => {
     if (medicationTimes.length <= 1) {
-      Alert.alert('Uyarı', 'En az bir ilaç doz saati bulunmalıdır.');
+      Alert.alert(t('common_error'), t('habit_error_med_times'));
       return;
     }
     setMedicationTimes((prev) => prev.filter((t) => t !== timeToRemove));

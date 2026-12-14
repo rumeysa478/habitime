@@ -12,89 +12,100 @@ import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import WidgetShopScreen from './src/screens/WidgetShopScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import THEME from './src/theme/theme';
+import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 
 const Stack = createNativeStackNavigator();
+
+function AppNavigator() {
+  const { t } = useLanguage();
+
+  return (
+    <NavigationContainer>
+      <StatusBar style="dark" />
+      <Stack.Navigator
+        initialRouteName="Home"
+        screenOptions={{
+          headerStyle: {
+            backgroundColor: THEME.colors.surface,
+          },
+          headerTintColor: THEME.colors.textPrimary,
+          headerTitleStyle: {
+            fontWeight: '700',
+            fontSize: 17,
+            color: THEME.colors.textPrimary,
+          },
+          headerShadowVisible: true,
+          contentStyle: {
+            backgroundColor: THEME.colors.canvas,
+          },
+        }}
+      >
+        <Stack.Screen
+          name="Home"
+          component={HomeScreen}
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="AddHabit"
+          component={AddHabitScreen}
+          options={{
+            title: t('nav_add_habit'),
+            headerBackTitle: t('nav_back'),
+          }}
+        />
+        <Stack.Screen
+          name="EditHabit"
+          component={EditHabitScreen}
+          options={{
+            title: t('nav_edit_habit'),
+            headerBackTitle: t('nav_back'),
+          }}
+        />
+        <Stack.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{
+            title: t('nav_profile'),
+            headerBackTitle: t('nav_back'),
+          }}
+        />
+        <Stack.Screen
+          name="Leaderboard"
+          component={LeaderboardScreen}
+          options={{
+            title: t('nav_leaderboard'),
+            headerBackTitle: t('nav_back'),
+          }}
+        />
+        <Stack.Screen
+          name="WidgetShop"
+          component={WidgetShopScreen}
+          options={{
+            title: t('nav_widget_shop'),
+            headerBackTitle: t('nav_back'),
+          }}
+        />
+        <Stack.Screen
+          name="CameraProof"
+          component={CameraProofScreen}
+          options={{
+            headerShown: false,
+            presentation: 'fullScreenModal',
+          }}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
-        <StatusBar style="dark" />
-        <Stack.Navigator
-          initialRouteName="Home"
-          screenOptions={{
-            headerStyle: {
-              backgroundColor: THEME.colors.surface,
-            },
-            headerTintColor: THEME.colors.textPrimary,
-            headerTitleStyle: {
-              fontWeight: '700',
-              fontSize: 17,
-              color: THEME.colors.textPrimary,
-            },
-            headerShadowVisible: true,
-            contentStyle: {
-              backgroundColor: THEME.colors.canvas,
-            },
-          }}
-        >
-          <Stack.Screen
-            name="Home"
-            component={HomeScreen}
-            options={{
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="AddHabit"
-            component={AddHabitScreen}
-            options={{
-              title: 'Yeni Alışkanlık Ekle',
-              headerBackTitle: 'Geri',
-            }}
-          />
-          <Stack.Screen
-            name="EditHabit"
-            component={EditHabitScreen}
-            options={{
-              title: 'Alışkanlığı Düzenle',
-              headerBackTitle: 'Geri',
-            }}
-          />
-          <Stack.Screen
-            name="Profile"
-            component={ProfileScreen}
-            options={{
-              title: 'Profil & Su Hedefi',
-              headerBackTitle: 'Geri',
-            }}
-          />
-          <Stack.Screen
-            name="Leaderboard"
-            component={LeaderboardScreen}
-            options={{
-              title: 'Haftalık Yarışma & Skor',
-              headerBackTitle: 'Geri',
-            }}
-          />
-          <Stack.Screen
-            name="WidgetShop"
-            component={WidgetShopScreen}
-            options={{
-              title: 'Yaşayan Maskot Pazarı',
-              headerBackTitle: 'Geri',
-            }}
-          />
-          <Stack.Screen
-            name="CameraProof"
-            component={CameraProofScreen}
-            options={{
-              headerShown: false,
-              presentation: 'fullScreenModal',
-            }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <LanguageProvider>
+        <AppNavigator />
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

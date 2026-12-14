@@ -16,10 +16,12 @@ import {
   calculateRecommendedWater,
 } from '../services/userService';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 const AVATARS = ['🌟', '💧', '🌿', '🚀', '🎯', '🌸', '⚡', '🧸', '🌊', '👑'];
 
 export default function ProfileScreen({ navigation }) {
+  const { language, setLanguage, t } = useLanguage();
   const [username, setUsername] = useState('');
   const [avatar, setAvatar] = useState('🌟');
   const [age, setAge] = useState('');
@@ -53,7 +55,7 @@ export default function ProfileScreen({ navigation }) {
 
   const handleSave = async () => {
     if (!username.trim()) {
-      Alert.alert('Eksik Bilgi', 'Lütfen bir kullanıcı adı girin.');
+      Alert.alert(t('profile_missing_info'), t('profile_enter_username'));
       return;
     }
 
@@ -68,11 +70,11 @@ export default function ProfileScreen({ navigation }) {
         recommendedLiters: parseFloat(customLiters) || 2.5,
       });
 
-      Alert.alert('Kaydedildi', 'Profiliniz ve su hedefiniz başarıyla güncellendi!', [
-        { text: 'Tamam', onPress: () => navigation.goBack() },
+      Alert.alert(t('profile_saved_title'), t('profile_saved_msg'), [
+        { text: t('common_ok'), onPress: () => navigation.goBack() },
       ]);
     } catch (e) {
-      Alert.alert('Hata', 'Profil kaydedilemedi.');
+      Alert.alert(t('common_error'), t('profile_save_error'));
     } finally {
       setIsSubmitting(false);
     }
@@ -92,7 +94,7 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.currentAvatarCircle}>
             <Text style={styles.currentAvatarText}>{avatar}</Text>
           </View>
-          <Text style={styles.avatarHint}>Profil İkonunuzu Seçin</Text>
+          <Text style={styles.avatarHint}>{t('profile_avatar_hint')}</Text>
 
           <View style={styles.avatarsRow}>
             {AVATARS.map((av) => (
@@ -107,14 +109,37 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
 
+        {/* Dil Seçimi */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.label}>🌐 {t('common_language')}</Text>
+          <View style={styles.langRow}>
+            <TouchableOpacity
+              style={[styles.langBtn, language === 'tr' && styles.langBtnActive]}
+              onPress={() => setLanguage('tr')}
+            >
+              <Text style={[styles.langBtnText, language === 'tr' && styles.langBtnTextActive]}>
+                🇹🇷 {t('common_turkish')}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.langBtn, language === 'en' && styles.langBtnActive]}
+              onPress={() => setLanguage('en')}
+            >
+              <Text style={[styles.langBtnText, language === 'en' && styles.langBtnTextActive]}>
+                🇬🇧 {t('common_english')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Kullanıcı Adı */}
         <View style={styles.sectionCard}>
-          <Text style={styles.label}>Kullanıcı Adı</Text>
+          <Text style={styles.label}>{t('profile_username_label')}</Text>
           <TextInput
             style={styles.input}
             value={username}
             onChangeText={setUsername}
-            placeholder="Kullanıcı adınız..."
+            placeholder={t('profile_username_placeholder')}
             placeholderTextColor={THEME.colors.textMuted}
             maxLength={30}
           />
@@ -123,13 +148,13 @@ export default function ProfileScreen({ navigation }) {
         {/* Arkadaş Kodu & Puan Bilgisi */}
         <View style={styles.infoCardsRow}>
           <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Arkadaş Davet Kodunuz</Text>
+            <Text style={styles.infoLabel}>{t('profile_friend_code')}</Text>
             <Text style={styles.infoValue} numberOfLines={1} adjustsFontSizeToFit>
               {friendCode || '—'}
             </Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Toplam Puan</Text>
+            <Text style={styles.infoLabel}>{t('profile_total_score')}</Text>
             <Text style={styles.infoValueScore} numberOfLines={1} adjustsFontSizeToFit>
               🪙 {totalScore}
             </Text>
@@ -138,14 +163,14 @@ export default function ProfileScreen({ navigation }) {
 
         {/* Kişisel Bilgiler */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>📋 Kişisel Bilgiler (İsteğe Bağlı)</Text>
+          <Text style={styles.sectionTitle}>{t('profile_personal_info_title')}</Text>
           <Text style={styles.sectionSubtitle}>
-            EFSA ve WHO rehberlerine uygun önerilen günlük su hedefinizi hesaplamak için bu bilgileri girebilirsiniz:
+            {t('profile_personal_info_sub')}
           </Text>
 
           <View style={styles.rowInputs}>
             <View style={styles.smallInputGroup}>
-              <Text style={styles.smallLabel}>Yaş</Text>
+              <Text style={styles.smallLabel}>{t('profile_age')}</Text>
               <TextInput
                 style={styles.smallInput}
                 value={age}
@@ -158,7 +183,7 @@ export default function ProfileScreen({ navigation }) {
             </View>
 
             <View style={styles.smallInputGroup}>
-              <Text style={styles.smallLabel}>Boy (cm)</Text>
+              <Text style={styles.smallLabel}>{t('profile_height')}</Text>
               <TextInput
                 style={styles.smallInput}
                 value={height}
@@ -171,7 +196,7 @@ export default function ProfileScreen({ navigation }) {
             </View>
 
             <View style={styles.smallInputGroup}>
-              <Text style={styles.smallLabel}>Kilo (kg)</Text>
+              <Text style={styles.smallLabel}>{t('profile_weight')}</Text>
               <TextInput
                 style={styles.smallInput}
                 value={weight}
@@ -186,9 +211,9 @@ export default function ProfileScreen({ navigation }) {
 
           <View style={styles.calcBox}>
             <View style={styles.calcLeft}>
-              <Text style={styles.calcTitle}>Önerilen Günlük Su Hedefi</Text>
+              <Text style={styles.calcTitle}>{t('profile_recommended_water')}</Text>
               <Text style={styles.calcReference}>
-                Kilo başına ~33 ml/kg referansına dayanır.
+                {t('profile_recommended_ref')}
               </Text>
             </View>
             <View style={styles.calcRight}>
@@ -197,7 +222,7 @@ export default function ProfileScreen({ navigation }) {
                 style={styles.applyBtn}
                 onPress={handleApplyRecommended}
               >
-                <Text style={styles.applyBtnText}>Uygula</Text>
+                <Text style={styles.applyBtnText}>{t('profile_apply')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -205,9 +230,9 @@ export default function ProfileScreen({ navigation }) {
 
         {/* Günlük Hedef Litre */}
         <View style={styles.sectionCard}>
-          <Text style={styles.label}>💧 Günlük Su Hedefiniz (Litre)</Text>
+          <Text style={styles.label}>{t('profile_daily_water_label')}</Text>
           <Text style={styles.helperText}>
-            Önerilen değeri kullanabilir veya dilediğiniz gibi düzenleyebilirsiniz:
+            {t('profile_daily_water_helper')}
           </Text>
 
           <View style={styles.litersInputRow}>
@@ -218,7 +243,7 @@ export default function ProfileScreen({ navigation }) {
               keyboardType="numeric"
               maxLength={4}
             />
-            <Text style={styles.litersSuffix}>Litre / gün</Text>
+            <Text style={styles.litersSuffix}>{t('profile_liters_suffix')}</Text>
           </View>
         </View>
 
@@ -229,7 +254,7 @@ export default function ProfileScreen({ navigation }) {
           disabled={isSubmitting}
         >
           <Text style={styles.saveButtonText}>
-            {isSubmitting ? 'Kaydediliyor...' : '✓ Profili Kaydet'}
+            {isSubmitting ? t('profile_saving') : t('profile_save_btn')}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -484,5 +509,33 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
+  },
+  langRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  langBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: THEME.radii.md,
+    borderWidth: 1.5,
+    borderColor: THEME.colors.border,
+    backgroundColor: THEME.colors.canvas,
+    alignItems: 'center',
+  },
+  langBtnActive: {
+    borderColor: THEME.colors.primary,
+    backgroundColor: THEME.colors.primary + '15',
+  },
+  langBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: THEME.colors.textSecondary,
+  },
+  langBtnTextActive: {
+    color: THEME.colors.primary,
+    fontWeight: '700',
   },
 });

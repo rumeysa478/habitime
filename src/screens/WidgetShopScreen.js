@@ -14,8 +14,10 @@ import {
   setActiveWidget,
 } from '../services/userService';
 import THEME from '../theme/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function WidgetShopScreen() {
+  const { t } = useLanguage();
   const [profile, setProfile] = useState(null);
 
   const loadData = async () => {
