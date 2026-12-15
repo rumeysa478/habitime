@@ -71,17 +71,17 @@ export default function LeaderboardScreen() {
   const handleAddFriend = async () => {
     const code = friendCodeInput.trim();
     if (!code) {
-      Alert.alert('Eksik Bilgi', 'Lütfen bir arkadaş davet kodu girin.');
+      Alert.alert(t('habit_error_title'), t('lb_error_enter_code'));
       return;
     }
 
     try {
       const friend = await addFriend(code);
       setFriendCodeInput('');
-      Alert.alert('Eklendi', `"${friend.username}" (${friend.friendCode}) arkadaş listenize eklendi.`);
+      Alert.alert(t('lb_friend_added_title'), t('lb_friend_added_msg', { username: friend.username, code: friend.friendCode }));
       await loadData();
     } catch (e) {
-      Alert.alert('Hata', e.message);
+      Alert.alert(t('common_error'), e.message);
     }
   };
 
@@ -91,8 +91,8 @@ export default function LeaderboardScreen() {
       const result = await sendPointsToFriend(selectedFriend.id, pointAmount);
       setSendPointModalVisible(false);
       Alert.alert(
-        '🎁 Puan Gönderildi',
-        `"${result.friendName}" kullanıcısına ${result.sentAmount} puan gönderildi!\nKalan puanınız: ${result.newTotalScore}`
+        t('lb_points_sent_title'),
+        t('lb_points_sent_msg', { name: result.friendName, amount: result.sentAmount, remaining: result.newTotalScore })
       );
       await loadData();
     } catch (e) {
@@ -270,7 +270,7 @@ export default function LeaderboardScreen() {
               style={styles.codePill}
               onPress={() => {
                 Alert.alert(
-                  'Arkadaş Kodu',
+                  t('lb_my_code_title'),
                   `Kodunuz: ${profile?.friendCode}\nBu kodu arkadaşlarınızla paylaşarak yarışabilirsiniz!`
                 );
               }}
@@ -282,7 +282,7 @@ export default function LeaderboardScreen() {
           <View style={styles.addFriendRow}>
             <TextInput
               style={styles.friendInput}
-              placeholder="Arkadaş kodu girin (örn. HAB-DNZ1)"
+              placeholder={t('lb_code_placeholder')}
               placeholderTextColor={THEME.colors.textMuted}
               value={friendCodeInput}
               onChangeText={setFriendCodeInput}
@@ -337,7 +337,7 @@ export default function LeaderboardScreen() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>🎁 Puan Hediye Et</Text>
             <Text style={styles.modalSubtitle}>
-              "{selectedFriend?.username}" adlı arkadaşınızı motive etmek için puan gönderin:
+              {t('lb_send_points_desc', { name: selectedFriend?.username || '' })}
             </Text>
 
             <View style={styles.pointPresetsRow}>
@@ -393,7 +393,7 @@ export default function LeaderboardScreen() {
                 {viewedFriendWidget?.avatar === '🌊' ? '🌷' : '🪴'}
               </Text>
               <Text style={styles.friendWidgetStage}>
-                {viewedFriendWidget?.widgetStatus?.label || 'Gelişiyor 🌿'}
+                {viewedFriendWidget?.widgetStatus?.label || t('lb_status_developing')}
               </Text>
               <Text style={styles.friendWidgetHealth}>
                 Sağlık Durumu: %{viewedFriendWidget?.widgetStatus?.health || 50}

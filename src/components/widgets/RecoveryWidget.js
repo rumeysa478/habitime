@@ -71,23 +71,23 @@ export default function RecoveryWidget({
   const progressPercent = Math.min(100, Math.round((current / target) * 100));
 
   let stage = 1;
-  let stageTitle = '🛌 Dinlenme Vakti';
-  let stageDescription = 'İlaç dozunu alarak gücünü topla.';
+  let stageTitle = t('recovery_stage_0_title');
+  let stageDescription = t('recovery_stage_0_desc');
 
   if (current >= target) {
     stage = 3;
-    stageTitle = '🌟 Tamamen İyileşti!';
-    stageDescription = 'Bugünün tüm dozları alındı, enerji zirvede!';
+    stageTitle = t('recovery_stage_2_title');
+    stageDescription = t('recovery_stage_2_desc');
   } else if (current > 0) {
     stage = 2;
-    stageTitle = '🩹 Güç Topluyor';
-    stageDescription = 'İlaçlar etkisini gösteriyor, morali yüksek!';
+    stageTitle = t('recovery_stage_1_title');
+    stageDescription = t('recovery_stage_1_desc');
   }
 
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `💊 Habitime İyileşme Takibim: Bugün ${current}/${target} doz ilacımı aldım! Maskot Sağlığım: %${health} 🌟 Sen de sağlığını ihmal etme!`,
+        message: t('recovery_share_message', { current, target, health }),
       });
     } catch (e) {
       console.warn('Paylaşım hatası:', e);

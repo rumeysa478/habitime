@@ -21,14 +21,14 @@ const PRESET_TARGETS = [1.5, 2.0, 2.5, 3.0, 3.5];
 const PRESET_PORTIONS = [0.2, 0.25, 0.33, 0.5];
 const PRESET_MED_TIMES = ['08:00', '12:00', '18:00', '21:00'];
 
-const DAY_LABELS = {
-  monday: 'Pazartesi',
-  tuesday: 'Salı',
-  wednesday: 'Çarşamba',
-  thursday: 'Perşembe',
-  friday: 'Cuma',
-  saturday: 'Cumartesi',
-  sunday: 'Pazar',
+const DAY_LABEL_KEYS = {
+  monday: 'day_monday',
+  tuesday: 'day_tuesday',
+  wednesday: 'day_wednesday',
+  thursday: 'day_thursday',
+  friday: 'day_friday',
+  saturday: 'day_saturday',
+  sunday: 'day_sunday',
 };
 
 export default function EditHabitScreen({ route, navigation }) {
@@ -72,8 +72,8 @@ export default function EditHabitScreen({ route, navigation }) {
   const openTimePicker = (dayKey, field) => {
     const currentVal =
       daysConfig[dayKey]?.[field] || (field === 'startHour' ? '09:00' : '23:00');
-    const dayName = DAY_LABELS[dayKey] || '';
-    const fieldName = field === 'startHour' ? 'Başlangıç Saati' : 'Bitiş Saati';
+    const dayName = DAY_LABEL_KEYS[dayKey] ? t(DAY_LABEL_KEYS[dayKey]) : '';
+    const fieldName = field === 'startHour' ? t('habit_start_hour') : t('habit_end_hour');
     setPickerModal({
       visible: true,
       dayKey,
@@ -90,7 +90,7 @@ export default function EditHabitScreen({ route, navigation }) {
       dayKey: null,
       field: null,
       initialTime: '08:00',
-      title: 'İlaç Doz Saati Ekle',
+      title: t('habit_add_med_time'),
       mode: 'medicationDose',
     });
   };
@@ -145,21 +145,21 @@ export default function EditHabitScreen({ route, navigation }) {
 
     setDaysConfig(newConfig);
     Alert.alert(
-      'Uygulandı',
-      `${DAY_LABELS[sourceDayKey]} saatleri (${source.startHour} - ${source.endHour}) haftanın tüm günlerine uygulandı.`
+      t('common_applied'),
+      `${t(DAY_LABEL_KEYS[sourceDayKey])} saatleri (${source.startHour} - ${source.endHour}) haftanın tüm günlerine uygulandı.`
     );
   };
 
   const handleUpdate = async () => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      Alert.alert('Eksik Bilgi', 'Lütfen alışkanlık adını girin.');
+      Alert.alert(t('habit_error_title'), t('habit_error_name'));
       return;
     }
 
     if (isMedication) {
       if (!medicationTimes || medicationTimes.length === 0) {
-        Alert.alert('Eksik Bilgi', 'Lütfen en az bir ilaç doz saati ekleyin.');
+        Alert.alert(t('habit_error_title'), t('habit_error_med_times'));
         return;
       }
 
@@ -175,11 +175,11 @@ export default function EditHabitScreen({ route, navigation }) {
           daysConfig,
         });
 
-        Alert.alert('Güncellendi', 'İlaç alışkanlığı ayarları başarıyla kaydedildi!', [
-          { text: 'Tamam', onPress: () => navigation.goBack() },
+        Alert.alert(t('edit_updated_title'), t('edit_med_updated_msg'), [
+          { text: t('ok'), onPress: () => navigation.goBack() },
         ]);
       } catch (error) {
-        Alert.alert('Hata', 'Güncelleme sırasında bir sorun oluştu.');
+        Alert.alert(t('common_error'), t('edit_error_msg'));
         console.error(error);
       } finally {
         setIsSubmitting(false);
@@ -189,13 +189,13 @@ export default function EditHabitScreen({ route, navigation }) {
 
     const minutes = parseInt(intervalMinutes, 10);
     if (isNaN(minutes) || minutes <= 0) {
-      Alert.alert('Geçersiz Süre', 'Lütfen geçerli bir tekrar dakikası girin.');
+      Alert.alert(t('edit_invalid_interval_title'), t('edit_invalid_interval_msg'));
       return;
     }
 
     const targetLiters = parseFloat(dailyTargetLiters);
     if (isNaN(targetLiters) || targetLiters <= 0) {
-      Alert.alert('Geçersiz Hedef', "Lütfen 0'dan büyük bir günlük su hedefi girin.");
+      Alert.alert(t('edit_invalid_target_title'), t('edit_invalid_target_msg'));
       return;
     }
 
@@ -214,11 +214,11 @@ export default function EditHabitScreen({ route, navigation }) {
         daysConfig,
       });
 
-      Alert.alert('Güncellendi', 'Alışkanlık ayarları başarıyla kaydedildi!', [
-        { text: 'Tamam', onPress: () => navigation.goBack() },
+      Alert.alert(t('edit_updated_title'), t('edit_water_updated_msg'), [
+        { text: t('ok'), onPress: () => navigation.goBack() },
       ]);
     } catch (error) {
-      Alert.alert('Hata', 'Güncelleme sırasında bir sorun oluştu.');
+      Alert.alert(t('common_error'), t('edit_error_msg'));
       console.error(error);
     } finally {
       setIsSubmitting(false);
@@ -238,7 +238,7 @@ export default function EditHabitScreen({ route, navigation }) {
         <View style={styles.typeBadgeRow}>
           <View style={[styles.typeBadge, isMedication ? styles.typeBadgeMed : styles.typeBadgeWater]}>
             <Text style={[styles.typeBadgeText, isMedication ? styles.typeBadgeTextMed : styles.typeBadgeTextWater]}>
-              {isMedication ? '💊 İlaç Takibi Düzenleme' : '💧 Su Takibi Düzenleme'}
+              {isMedication ? t('edit_badge_med') : t('edit_badge_water')}
             </Text>
           </View>
         </View>
@@ -246,7 +246,7 @@ export default function EditHabitScreen({ route, navigation }) {
         {/* Alışkanlık / İlaç Adı */}
         <View style={styles.sectionCard}>
           <Text style={styles.label}>
-            {isMedication ? '💊 İlaç Adı' : '📝 Alışkanlık Adı'}
+            {isMedication ? `💊 ${t('habit_name_label')}` : `📝 ${t('habit_name_label')}`}
           </Text>
           <TextInput
             style={styles.input}
@@ -377,10 +377,10 @@ export default function EditHabitScreen({ route, navigation }) {
                 return (
                   <View key={dayKey} style={styles.dayCard}>
                     <View style={styles.dayHeader}>
-                      <Text style={styles.dayName}>{DAY_LABELS[dayKey]}</Text>
+                      <Text style={styles.dayName}>{t(DAY_LABEL_KEYS[dayKey])}</Text>
                       <View style={styles.switchRow}>
                         <Text style={day.active ? styles.activeStatus : styles.passiveStatus}>
-                          {day.active ? 'Aktif' : 'Pasif'}
+                          {day.active ? t('common_active') : t('common_passive')}
                         </Text>
                         <Switch
                           value={day.active}
@@ -511,7 +511,7 @@ export default function EditHabitScreen({ route, navigation }) {
                           day.active && styles.medDayChipTextActive,
                         ]}
                       >
-                        {DAY_LABELS[dayKey].substring(0, 3)}
+                        {t(DAY_LABEL_KEYS[dayKey]).substring(0, 3)}
                       </Text>
                       <Text
                         style={[
@@ -548,7 +548,7 @@ export default function EditHabitScreen({ route, navigation }) {
           disabled={isSubmitting}
         >
           <Text style={styles.saveButtonText}>
-            {isSubmitting ? 'Kaydediliyor...' : '✓ Değişiklikleri Kaydet'}
+            {isSubmitting ? t('common_saving') : t('edit_save_changes')}
           </Text>
         </TouchableOpacity>
       </ScrollView>

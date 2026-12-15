@@ -1,5 +1,6 @@
 import { getUserProfile, awardTop10Bonus } from './userService';
 import { apiGetLeaderboard } from './api';
+import { translate } from '../context/LanguageContext';
 
 // Simüle edilmiş haftalık global yarışmacılar (Çevrimdışı/Yerel fallback için)
 const WEEKLY_GLOBAL_PARTICIPANTS = [
@@ -46,7 +47,7 @@ export const getWeeklyLeaderboard = async () => {
         widgetStatus: {
           tierId: profile?.activeWidgetId || 'flower_tier_1',
           health: profile?.widgetHealth || 65,
-          label: item.isInTop10Percent ? 'Şampiyon 🌟' : 'Büyüyor 🌱',
+          label: item.isInTop10Percent ? translate('lb_status_champion') : translate('lb_status_growing'),
         },
       }));
 
@@ -86,7 +87,7 @@ export const getWeeklyLeaderboard = async () => {
   // 2. Çevrimdışı / Yerel Fallback Akışı
   const currentUserEntry = {
     id: profile?.id || 'current_user',
-    username: profile?.username || 'Sen',
+    username: profile?.username || translate('lb_default_you'),
     avatar: profile?.avatar || '🌟',
     score: userScore,
     isUser: true,
@@ -95,7 +96,7 @@ export const getWeeklyLeaderboard = async () => {
     widgetStatus: {
       tierId: profile?.activeWidgetId || 'flower_tier_1',
       health: profile?.widgetHealth || 35,
-      label: 'Büyüyor 🌱',
+      label: translate('lb_status_growing'),
     },
   };
 
@@ -107,7 +108,7 @@ export const getWeeklyLeaderboard = async () => {
     isUser: false,
     isFriend: true,
     friendCode: f.friendCode,
-    widgetStatus: f.widgetStatus || { tierId: 'flower_tier_1', health: 50, label: 'Büyüyor 🌱' },
+    widgetStatus: f.widgetStatus || { tierId: 'flower_tier_1', health: 50, label: translate('lb_status_growing') },
   }));
 
   const allEntries = [currentUserEntry, ...friendsEntries, ...WEEKLY_GLOBAL_PARTICIPANTS];

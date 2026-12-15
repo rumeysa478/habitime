@@ -4,6 +4,24 @@ import translations from '../i18n/translations';
 
 const LANGUAGE_STORAGE_KEY = '@habitime_language';
 
+let currentLanguage = 'tr';
+
+export function getCurrentLanguage() {
+  return currentLanguage;
+}
+
+export function translate(key, params, langOverride) {
+  const lang = langOverride || currentLanguage;
+  const dict = translations[lang] || translations.tr;
+  let text = dict[key] ?? translations.tr[key] ?? key;
+  if (params && typeof text === 'string') {
+    Object.keys(params).forEach((paramKey) => {
+      text = text.replace(new RegExp(`\\{\\{${paramKey}\\}\\}`, 'g'), String(params[paramKey]));
+    });
+  }
+  return text;
+}
+
 const LanguageContext = createContext({
   language: 'tr',
   setLanguage: async () => {},
@@ -21,6 +39,7 @@ export function LanguageProvider({ children }) {
     AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)
       .then((saved) => {
         if (mounted && (saved === 'tr' || saved === 'en')) {
+          currentLanguage = saved;
           setLanguageState(saved);
         }
       })
@@ -35,6 +54,7 @@ export function LanguageProvider({ children }) {
 
   const setLanguage = useCallback(async (lang) => {
     if (lang !== 'tr' && lang !== 'en') return;
+    currentLanguage = lang;
     setLanguageState(lang);
     try {
       await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);

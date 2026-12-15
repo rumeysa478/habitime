@@ -16,10 +16,12 @@ const MINUTES = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50
 export default function TimePickerModal({
   visible,
   initialTime = '09:00',
-  title = 'Alarm Saatini Seç',
+  title,
   onConfirm,
   onClose,
 }) {
+  const { t } = useLanguage();
+  const resolvedTitle = title || t('time_picker_default_title');
   const [selectedHour, setSelectedHour] = useState('09');
   const [selectedMinute, setSelectedMinute] = useState('00');
 
@@ -45,7 +47,7 @@ export default function TimePickerModal({
           {/* Başlık */}
           <View style={styles.header}>
             <Text style={styles.title} numberOfLines={2}>
-              {title}
+              {resolvedTitle}
             </Text>
             <Text style={styles.selectedDisplay}>
               ⏰ {selectedHour}:{selectedMinute}
@@ -56,7 +58,7 @@ export default function TimePickerModal({
           <View style={styles.pickersContainer}>
             {/* Saat Sütunu */}
             <View style={styles.column}>
-              <Text style={styles.columnHeader}>SAAT (00 - 23)</Text>
+              <Text style={styles.columnHeader}>{t('time_picker_hour')}</Text>
               <ScrollView style={styles.scrollList} showsVerticalScrollIndicator={false}>
                 <View style={styles.grid}>
                   {HOURS.map((h) => {
@@ -87,7 +89,7 @@ export default function TimePickerModal({
 
             {/* Dakika Sütunu */}
             <View style={styles.column}>
-              <Text style={styles.columnHeader}>DAKİKA (00 - 55)</Text>
+              <Text style={styles.columnHeader}>{t('time_picker_minute')}</Text>
               <ScrollView style={styles.scrollList} showsVerticalScrollIndicator={false}>
                 <View style={styles.grid}>
                   {MINUTES.map((m) => {
@@ -117,11 +119,11 @@ export default function TimePickerModal({
           {/* Eylem Butonları */}
           <View style={styles.actions}>
             <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
-              <Text style={styles.cancelText}>Vazgeç</Text>
+              <Text style={styles.cancelText}>{t('cancel')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.confirmBtn} onPress={handleSave}>
-              <Text style={styles.confirmText}>Saati Ayarla</Text>
+              <Text style={styles.confirmText}>{t('time_picker_confirm')}</Text>
             </TouchableOpacity>
           </View>
         </View>

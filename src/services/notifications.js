@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { getRandomFact } from '../data/didYouKnow';
+import { translate } from '../context/LanguageContext';
 
 // Uygulama ön plandayken bildirim davranışını ayarla
 Notifications.setNotificationHandler({
@@ -30,7 +31,7 @@ export const requestNotificationPermissions = async () => {
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('habitime-channel', {
-        name: 'Habitime Hatırlatıcıları',
+        name: translate('notif_channel_name'),
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 500, 250, 500],
         lightColor: '#4F46E5',
@@ -63,20 +64,20 @@ export const scheduleHabitNotification = async (habit, customSeconds = null) => 
   const isMedication = habit.type === 'medication';
   const seconds = customSeconds || Math.max(60, Number(habit.intervalMinutes || 60) * 60);
 
-  let title = `${habit.title} Vakti! • Biliyor muydunuz?`;
+  let title = translate('notif_water_title', { title: habit.title });
   let body = '';
 
   if (isMedication) {
     const doseText = habit.targetDoses
-      ? ` (Bugün: ${habit.dosesToday || 0}/${habit.targetDoses} Doz)`
+      ? translate('notif_med_dose', { done: habit.dosesToday || 0, target: habit.targetDoses })
       : '';
-    title = `💊 ${habit.title} İlaç Saati! • Biliyor muydunuz?`;
-    body = `"${fact.fact}"\n\n💊 İlacınızı almayı ve kutusunu/tabletini kamerayla doğrulamayı unutmayın!${doseText}`;
+    title = translate('notif_med_title', { title: habit.title });
+    body = translate('notif_med_body', { fact: fact.fact, doseText });
   } else {
     const targetText = habit.dailyTargetLiters
-      ? ` (Bugün: ${habit.todayIntakeLiters || 0}/${habit.dailyTargetLiters} L)`
+      ? translate('notif_water_target', { done: habit.todayIntakeLiters || 0, target: habit.dailyTargetLiters })
       : '';
-    body = `"${fact.fact}"\n\n💧 Bir bardak su iç ve kamerayla doğrula!${targetText}`;
+    body = translate('notif_water_body', { fact: fact.fact, targetText });
   }
 
   const identifier = await Notifications.scheduleNotificationAsync({
@@ -123,12 +124,21 @@ export const scheduleSnoozeNotification = async (
   const nextSnoozeCount = (habit?.snoozeCount || 0) + 1;
   const remainingRights = Math.max(0, 3 - nextSnoozeCount);
 
-  const titlePrefix = isMedication ? '💊 ⏳ 15 Dk İlaç Ertelemesi' : '⏳ 30 Dk Su Ertelemesi';
+  const titlePrefix = isMedication
+    ? translate('notif_snooze_med_prefix')
+    : translate('notif_snooze_water_prefix');
 
   const identifier = await Notifications.scheduleNotificationAsync({
     content: {
-      title: `${titlePrefix}: ${habit?.title || 'Alışkanlık'} • Biliyor muydunuz?`,
-      body: `"${fact.fact}"\n\n⚠️ Kalan erteleme hakkınız: ${remainingRights}/3 (${resolvedMinutes} dakika sonra alarm)`,
+      title: translate('notif_snooze_title', {
+        prefix: titlePrefix,
+        title: habit?.title || translate('notif_default_habit'),
+      }),
+      body: translate('notif_snooze_body', {
+        fact: fact.fact,
+        remaining: remainingRights,
+        minutes: resolvedMinutes,
+      }),
       data: {
         habitId: habit?.id,
         habitType: habit?.type || 'water',
@@ -152,12 +162,13 @@ export const scheduleSnoozeNotification = async (
  * @param {string} habitTitle
  * @returns {Promise<string>}
  */
-export const sendInstantNotification = async (habitTitle = 'Alışkanlık') => {
+export const sendInstantNotification = async (habitTitle) => {
   const fact = getRandomFact();
+  const resolvedTitle = habitTitle || translate('notif_default_habit');
   const identifier = await Notifications.scheduleNotificationAsync({
     content: {
-      title: `${habitTitle} • Biliyor muydunuz?`,
-      body: `"${fact.fact}"\n\n💡 Kategori: ${fact.category}`,
+      title: translate('notif_instant_title', { title: resolvedTitle }),
+      body: translate('notif_instant_body', { fact: fact.fact, category: fact.category }),
       sound: 'default',
       channelId: 'habitime-channel',
     },

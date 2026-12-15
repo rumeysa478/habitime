@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { translate } from '../context/LanguageContext';
 
 const API_KEY_STORAGE_KEY = '@habitime_gemini_api_key';
 const CACHED_MODEL_KEY = '@habitime_gemini_model';
@@ -230,7 +231,7 @@ veya içecek kabı yoksa:
           containsWaterContainer: false,
           isValidProof: false,
           isNetworkError: true,
-          message: `Gemini API Hatası [Model: ${model}] (${parsedMsg}). Lütfen API anahtarınızı veya izinlerinizi kontrol edin.`,
+          message: translate('ai_api_error', { model, detail: parsedMsg }),
         };
       }
 
@@ -268,36 +269,36 @@ veya içecek kabı yoksa:
       if (parsed && typeof jsonVal === 'boolean') {
         isValid = jsonVal;
         reason = parsed.reason || (isValid
-          ? (isMedication ? 'İlaç/kutu başarıyla tespit edildi' : 'Su kabı tespit edildi')
-          : (isMedication ? 'İlaç/kutu tespit edilemedi' : 'Su kabı tespit edilemedi'));
+          ? translate(isMedication ? 'ai_med_detected' : 'ai_water_detected')
+          : translate(isMedication ? 'ai_med_not_detected' : 'ai_water_not_detected'));
       } else {
         console.warn(`[Model: ${model}] JSON ayrıştırılamadı, metin analizi fallback çalıştırılıyor:`, rawText);
         const lower = rawText.toLowerCase();
 
         if (lower.includes('"isvalidcontainer": true') || lower.includes('"isvalidcontainer":true') || lower.includes('"isvalidproof": true') || lower.includes('"isvalidproof":true')) {
           isValid = true;
-          reason = isMedication ? 'Fotoğrafta ilaç/kutu tespit edildi.' : 'Fotoğrafta su kabı tespit edildi.';
+          reason = translate(isMedication ? 'ai_med_detected_photo' : 'ai_water_detected_photo');
         } else if (lower.includes('"isvalidcontainer": false') || lower.includes('"isvalidcontainer":false') || lower.includes('"isvalidproof": false') || lower.includes('"isvalidproof":false')) {
           isValid = false;
-          reason = isMedication ? 'Karede ilaç veya kutu tespit edilemedi.' : 'Karede su kabı tespit edilemedi.';
+          reason = translate(isMedication ? 'ai_med_not_detected_frame' : 'ai_water_not_detected_frame');
         } else {
           const positiveWords = isMedication
-            ? ['ilaç', 'hap', 'tablet', 'kapsül', 'blister', 'şurup', 'reçete', 'kutu', 'ambalaj', 'prospektüs', 'tespit edildi', 'evet', 'true']
-            : ['su bardağı', 'su şişesi', 'matara', 'termos', 'kupa', 'bardak', 'şişe', 'tespit edildi', 'evet', 'true'];
-          const negativeWords = ['tespit edilemedi', 'bulunamadı', 'yok', 'hayır', 'false'];
+            ? ['ilaç', 'hap', 'tablet', 'kapsül', 'blister', 'şurup', 'reçete', 'kutu', 'ambalaj', 'prospektüs', 'tespit edildi', 'evet', 'true', 'medicine', 'pill', 'tablet', 'capsule', 'box', 'bottle', 'detected', 'yes']
+            : ['su bardağı', 'su şişesi', 'matara', 'termos', 'kupa', 'bardak', 'şişe', 'tespit edildi', 'evet', 'true', 'water', 'glass', 'bottle', 'cup', 'mug', 'flask', 'detected', 'yes'];
+          const negativeWords = ['tespit edilemedi', 'bulunamadı', 'yok', 'hayır', 'false', 'not detected', 'not found', 'no'];
 
           const hasPositive = positiveWords.some((w) => lower.includes(w));
           const hasNegative = negativeWords.some((w) => lower.includes(w));
 
-          if (hasNegative && !lower.includes('tespit edildi')) {
+          if (hasNegative && !lower.includes('tespit edildi') && !lower.includes('detected')) {
             isValid = false;
-            reason = isMedication ? 'Karede ilaç veya kutu tespit edilemedi.' : 'Karede su kabı tespit edilemedi.';
+            reason = translate(isMedication ? 'ai_med_not_detected_frame' : 'ai_water_not_detected_frame');
           } else if (hasPositive) {
             isValid = true;
-            reason = isMedication ? 'Fotoğrafta ilaç/tablet başarıyla tespit edildi.' : 'Fotoğrafta su kabı başarıyla tespit edildi.';
+            reason = translate(isMedication ? 'ai_med_detected_success' : 'ai_water_detected_success');
           } else {
             isValid = false;
-            reason = isMedication ? 'Görüntüde net bir ilaç veya ambalaj doğrulanamadı.' : 'Görüntüde net bir su kabı doğrulanamadı.';
+            reason = translate(isMedication ? 'ai_med_unverified' : 'ai_water_unverified');
           }
         }
       }
@@ -321,7 +322,7 @@ veya içecek kabı yoksa:
     containsWaterContainer: false,
     isValidProof: false,
     isNetworkError: true,
-    message: `Gemini Vision API bağlantısı sağlanamadı [Model: ${TARGET_MODEL}] (${lastErrorDetail}). Lütfen internetinizi ve API anahtarınızı kontrol edin.`,
+    message: translate('ai_network_error', { model: TARGET_MODEL, detail: lastErrorDetail }),
   };
 };
 

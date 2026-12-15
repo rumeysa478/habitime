@@ -19,20 +19,20 @@ import THEME from '../theme/theme';
 import { useLanguage } from '../context/LanguageContext';
 
 const PRESET_INTERVALS = [15, 30, 45, 60, 120, 180];
-const WATER_SUGGESTIONS = ['💧 2.5 L Günlük Su Hedefi', '🌊 Sabah Suyu', '🏃 Spor & Antrenman Suyu', '💦 Masa Başı Su Takibi'];
-const MED_SUGGESTIONS = ['💊 Sabah Vitamini', '💊 Akşam İlacı', '💊 Tansiyon İlacı', '💊 Ağrı Kesici', '💊 Demir Takviyesi'];
+const WATER_SUGGESTIONS_KEYS = ['habit_water_sug_1', 'habit_water_sug_2', 'habit_water_sug_3', 'habit_water_sug_4'];
+const MED_SUGGESTIONS_KEYS = ['habit_med_sug_1', 'habit_med_sug_2', 'habit_med_sug_3', 'habit_med_sug_4', 'habit_med_sug_5'];
 const PRESET_TARGETS = [1.5, 2.0, 2.5, 3.0, 3.5];
 const PRESET_PORTIONS = [0.2, 0.25, 0.33, 0.5];
 const PRESET_MED_TIMES = ['08:00', '12:00', '18:00', '21:00'];
 
-const DAY_LABELS = {
-  monday: 'Pazartesi',
-  tuesday: 'Salı',
-  wednesday: 'Çarşamba',
-  thursday: 'Perşembe',
-  friday: 'Cuma',
-  saturday: 'Cumartesi',
-  sunday: 'Pazar',
+const DAY_LABEL_KEYS = {
+  monday: 'day_monday',
+  tuesday: 'day_tuesday',
+  wednesday: 'day_wednesday',
+  thursday: 'day_thursday',
+  friday: 'day_friday',
+  saturday: 'day_saturday',
+  sunday: 'day_sunday',
 };
 
 export default function AddHabitScreen({ navigation }) {
@@ -147,8 +147,8 @@ export default function AddHabitScreen({ navigation }) {
 
     setDaysConfig(newConfig);
     Alert.alert(
-      'Uygulandı',
-      `${DAY_LABELS[sourceDayKey]} saatleri (${source.startHour} - ${source.endHour}) haftanın tüm günlerine uygulandı.`
+      t('common_applied'),
+      `${t(DAY_LABEL_KEYS[sourceDayKey])} saatleri (${source.startHour} - ${source.endHour}) haftanın tüm günlerine uygulandı.`
     );
   };
 
@@ -224,8 +224,8 @@ export default function AddHabitScreen({ navigation }) {
             ]}
             onPress={() => {
               setHabitType('water');
-              if (!title || title.includes('İlaç') || title.includes('Vitamini')) {
-                setTitle('💧 Günlük Su Hedefi');
+              if (!title || title.includes('İlaç') || title.includes('Vitamini') || title.includes('Medication') || title.includes('Vitamin')) {
+                setTitle(t('habit_name_placeholder_water'));
               }
             }}
           >
@@ -283,17 +283,20 @@ export default function AddHabitScreen({ navigation }) {
           />
 
           <View style={styles.suggestionsRow}>
-            {(isMedication ? MED_SUGGESTIONS : WATER_SUGGESTIONS).map((item) => (
-              <TouchableOpacity
-                key={item}
-                style={[styles.suggestionChip, { backgroundColor: accentSoftBg }]}
-                onPress={() => setTitle(item)}
-              >
-                <Text style={[styles.suggestionChipText, { color: accentSoftText }]}>
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {(isMedication ? MED_SUGGESTIONS_KEYS : WATER_SUGGESTIONS_KEYS).map((itemKey) => {
+              const item = t(itemKey);
+              return (
+                <TouchableOpacity
+                  key={itemKey}
+                  style={[styles.suggestionChip, { backgroundColor: accentSoftBg }]}
+                  onPress={() => setTitle(item)}
+                >
+                  <Text style={[styles.suggestionChipText, { color: accentSoftText }]}>
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
@@ -438,10 +441,10 @@ export default function AddHabitScreen({ navigation }) {
                     return (
                       <View key={dayKey} style={styles.dayCard}>
                         <View style={styles.dayHeader}>
-                          <Text style={styles.dayName}>{DAY_LABELS[dayKey]}</Text>
+                          <Text style={styles.dayName}>{t(DAY_LABEL_KEYS[dayKey])}</Text>
                           <View style={styles.switchRow}>
                             <Text style={day.active ? styles.activeStatus : styles.passiveStatus}>
-                              {day.active ? 'Aktif' : 'Pasif'}
+                              {day.active ? t('common_active') : t('common_passive')}
                             </Text>
                             <Switch
                               value={day.active}
@@ -573,7 +576,7 @@ export default function AddHabitScreen({ navigation }) {
                           day.active && styles.medDayChipTextActive,
                         ]}
                       >
-                        {DAY_LABELS[dayKey].substring(0, 3)}
+                        {t(DAY_LABEL_KEYS[dayKey]).substring(0, 3)}
                       </Text>
                       <Text
                         style={[
@@ -601,12 +604,12 @@ export default function AddHabitScreen({ navigation }) {
         {/* Bilgi Kartı */}
         <View style={styles.ruleCard}>
           <Text style={styles.ruleCardTitle}>
-            {isMedication ? '💡 Yapay Zekâ İlaç Doğrulama' : '💡 Yapay Zekâ Su Doğrulama'}
+            {isMedication ? t('habit_ai_info_med_title') : t('habit_ai_info_water_title')}
           </Text>
           <Text style={styles.ruleCardBody}>
             {isMedication
-              ? '• Hatırlatma saatinde kamerayla ilaç kutusunu, blisteri veya tableti gösterin.\n• Yapay zekâ doğruladığında dozunuz kaydedilir.\n• Fotoğraflar cihazda kalıcı saklanmaz, yalnızca zaman damgası tutulur.'
-              : '• Hatırlatma geldiğinde kamerayla su bardağınızı veya mataranızı gösterin.\n• Yapay zekâ su kabını doğruladığında günlük ilerlemenize eklenir.\n• Fotoğraflar cihazda kalıcı saklanmaz.'}
+              ? t('habit_ai_info_med_body')
+              : t('habit_ai_info_water_body')}
           </Text>
         </View>
 
@@ -623,10 +626,10 @@ export default function AddHabitScreen({ navigation }) {
         >
           <Text style={styles.saveButtonText}>
             {isSubmitting
-              ? 'Kaydediliyor...'
+              ? t('common_saving')
               : isMedication
-              ? '✓ İlaç Takibini Başlat'
-              : '✓ Su Alışkanlığını Başlat'}
+              ? t('habit_start_med')
+              : t('habit_start_water')}
           </Text>
         </TouchableOpacity>
       </ScrollView>

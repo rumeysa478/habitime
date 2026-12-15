@@ -66,11 +66,11 @@ export default function CameraProofScreen({ route, navigation }) {
     setIsTestingKey(false);
     if (result.success) {
       Alert.alert(
-        '✓ Bağlantı Başarılı',
-        `API anahtarı doğrulandı!\nAktif Kullanılacak Model: ${result.model}`
+        t('cam_conn_success_title'),
+        t('cam_conn_success_msg', { model: result.model })
       );
     } else {
-      Alert.alert('Bağlantı Hatası', result.error || 'API anahtarı geçersiz.');
+      Alert.alert(t('cam_conn_error_title'), result.error || t('cam_api_invalid'));
     }
   };
 
@@ -79,9 +79,9 @@ export default function CameraProofScreen({ route, navigation }) {
     const result = await testApiKey(inputApiKey);
     setShowApiKeyModal(false);
     if (result.success) {
-      Alert.alert('Kaydedildi', `API anahtarı kaydedildi ve model bağlandı (${result.model}).`);
+      Alert.alert(t('home_saved'), t('home_api_saved_model', { model: result.model }));
     } else {
-      Alert.alert('Kaydedildi', 'API anahtarı kaydedildi.');
+      Alert.alert(t('home_saved'), t('home_api_saved'));
     }
   };
 
@@ -89,7 +89,7 @@ export default function CameraProofScreen({ route, navigation }) {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color={THEME.colors.primary} />
-        <Text style={styles.loadingText}>Kamera başlatılıyor...</Text>
+        <Text style={styles.loadingText}>{t('cam_loading')}</Text>
       </View>
     );
   }
@@ -98,11 +98,11 @@ export default function CameraProofScreen({ route, navigation }) {
     return (
       <SafeAreaView style={styles.permissionContainer} edges={['top', 'bottom']}>
         <Text style={styles.permissionIcon}>📷</Text>
-        <Text style={styles.permissionTitle}>Kamera İzni Gerekli</Text>
+        <Text style={styles.permissionTitle}>{t('cam_perm_title')}</Text>
         <Text style={styles.permissionSubtitle}>
           {isMedication
-            ? 'Habitime ilacınızı veya kutusunu yapay zekâ ile doğrulayabilmek için kamera erişimine ihtiyaç duyar.'
-            : 'Habitime su kabınızı yapay zekâ ile doğrulayabilmek için kamera erişimine ihtiyaç duyar.'}
+            ? t('cam_perm_med')
+            : t('cam_perm_water')}
         </Text>
 
         <TouchableOpacity
@@ -189,7 +189,7 @@ export default function CameraProofScreen({ route, navigation }) {
 
   const handleVerifyAndConfirm = async () => {
     if (!habitId) {
-      Alert.alert('Hata', 'Alışkanlık kimliği bulunamadı.');
+      Alert.alert(t('common_error'), t('cam_error_no_habit'));
       return;
     }
 
@@ -213,13 +213,13 @@ export default function CameraProofScreen({ route, navigation }) {
         const isSuccess = Boolean(aiResult.isValidProof || aiResult.containsWaterContainer);
 
         if (!isSuccess && !aiResult.isApiKeyMissing && !aiResult.isNetworkError) {
-          const failTitle = isMedication ? '❌ İlaç Doğrulanamadı' : '❌ Su Kabı Doğrulanamadı';
+          const failTitle = isMedication ? t('cam_fail_med_title') : t('cam_fail_water_title');
           const failMsg = isMedication
-            ? `Yapay zekâ fotoğrafta bir ilaç kutusu, blister ambalaj, tablet, hap veya şurup tespit edemedi.\n\nAçıklama: ${aiResult.reason || aiResult.message || 'Belirtilmedi'}\n\nLütfen ilacınızı net gösterecek şekilde kadraja alın ve tekrar çekin.`
-            : `Yapay zekâ fotoğrafta bir su bardağı, su şişesi veya matara tespit edemedi.\n\nAçıklama: ${aiResult.reason || aiResult.message || 'Belirtilmedi'}\n\nLütfen su kabınızı net gösterecek şekilde kadraja alın ve tekrar çekin.`;
+            ? t('cam_fail_med_msg', { reason: aiResult.reason || aiResult.message || t('cam_reason_unspecified') })
+            : t('cam_fail_water_msg', { reason: aiResult.reason || aiResult.message || t('cam_reason_unspecified') });
 
           Alert.alert(failTitle, failMsg, [
-            { text: 'Tekrar Fotoğraf Çek', onPress: () => setPhoto(null) },
+            { text: t('cam_retake_photo'), onPress: () => setPhoto(null) },
           ]);
           setIsAnalyzing(false);
           return;
@@ -227,22 +227,22 @@ export default function CameraProofScreen({ route, navigation }) {
 
         if (aiResult.isApiKeyMissing || aiResult.isNetworkError) {
           Alert.alert(
-            '⚠️ Yapay Zekâ Uyarısı',
-            `${aiResult.message}\n\nKanıtınızı bu seferlik manuel olarak onaylamak ister misiniz?`,
+            t('cam_ai_warn_title'),
+            `${aiResult.message}\n\n${t('cam_ai_warn_sub')}`,
             [
               {
-                text: 'Tekrar Çek',
+                text: t('cam_retake'),
                 style: 'cancel',
                 onPress: () => setPhoto(null),
               },
               {
-                text: '🔑 API Anahtarı Gir',
+                text: t('cam_enter_api_key'),
                 onPress: () => setShowApiKeyModal(true),
               },
               {
-                text: 'Manuel Onayla',
+                text: t('cam_manual_confirm'),
                 onPress: async () => {
-                  await finalizeIntake(portionLiters, 'Manuel Doğrulama');
+                  await finalizeIntake(portionLiters, t('cam_manual_label'));
                 },
               },
             ]
@@ -256,16 +256,16 @@ export default function CameraProofScreen({ route, navigation }) {
           return;
         }
       } else {
-        await finalizeIntake(portionLiters, isMedication ? 'Test İlaç Ambalajı' : 'Test Su Kabı');
+        await finalizeIntake(portionLiters, isMedication ? t('cam_test_med_label') : t('cam_test_water_label'));
       }
     } catch (error) {
       console.error('Doğrulama hatası:', error);
       Alert.alert(
-        'Hata',
-        'Analiz sırasında bir sorun oluştu. Manuel olarak onaylamak ister misiniz?',
+        t('common_error'),
+        t('cam_analysis_error'),
         [
-          { text: 'Tekrar Çek', onPress: () => setPhoto(null) },
-          { text: 'Manuel Onayla', onPress: () => finalizeIntake(portionLiters, 'Manuel Onay') },
+          { text: t('cam_retake'), onPress: () => setPhoto(null) },
+          { text: t('cam_manual_confirm'), onPress: () => finalizeIntake(portionLiters, t('cam_manual_confirm_label')) },
         ]
       );
     } finally {
@@ -289,26 +289,26 @@ export default function CameraProofScreen({ route, navigation }) {
     let pointsMsg = '';
     if (proofType === 'mandatory') {
       const breakdown = [];
-      if (onTime) breakdown.push('+20 zamanında');
-      else breakdown.push('+10 geç');
-      if (zeroSnooze) breakdown.push('+15 sıfır erteleme bonusu');
-      if (result.goalReached) breakdown.push('+35 hedef tamamlandı');
+      if (onTime) breakdown.push(t('cam_pts_ontime'));
+      else breakdown.push(t('cam_pts_late'));
+      if (zeroSnooze) breakdown.push(t('cam_pts_zero_snooze'));
+      if (result.goalReached) breakdown.push(t('cam_pts_goal'));
 
       const breakdownText = breakdown.join(', ');
       if (scoreResult.multiplier > 1) {
-        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan (🔥 2x bonus: [${breakdownText}] × 2)`;
+        pointsMsg = t('cam_pts_2x', { points: scoreResult.earnedPoints, breakdown: breakdownText });
       } else {
-        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan (${breakdownText})`;
+        pointsMsg = t('cam_pts_1x', { points: scoreResult.earnedPoints, breakdown: breakdownText });
       }
     } else {
       if (scoreResult.isCapped) {
-        pointsMsg = `🪙 Günlük ek kanıt puan kotası (5/5) doldu. Puan eklenmedi ancak ${isMedication ? 'ilaç dozu' : 'su tüketimi'} kaydedildi.`;
+        pointsMsg = t('cam_pts_capped', { type: isMedication ? t('cam_type_med_dose') : t('cam_type_water_intake') });
       } else {
-        pointsMsg = `🪙 +${scoreResult.earnedPoints} Puan (Ek kanıt: +10 puan, 2x bonus uygulanmaz)`;
+        pointsMsg = t('cam_pts_extra', { points: scoreResult.earnedPoints });
       }
     }
 
-    const mascotMsg = `🌱 Maskot Sağlığı: %${scoreResult.newWidgetHealth} (Günde en fazla +15 büyüme)`;
+    const mascotMsg = t('cam_mascot_health', { health: scoreResult.newWidgetHealth });
 
     if (isMedication) {
       const currentDoses = result.habit.dosesToday || 1;
@@ -316,15 +316,27 @@ export default function CameraProofScreen({ route, navigation }) {
 
       if (result.goalReached) {
         Alert.alert(
-          '🎉 Günlük İlaç Hedefi Tamamlandı!',
-          `İlaç doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\nBugünkü doz: ${currentDoses} / ${targetDoses} (Tüm dozlar alındı)\n\n${pointsMsg}\n\n${mascotMsg}`,
-          [{ text: 'Harika!', onPress: () => navigation.goBack() }]
+          t('cam_med_goal_title'),
+          t('cam_med_goal_msg', {
+            detected: detectedName ? ` (${detectedName})` : '',
+            done: currentDoses,
+            target: targetDoses,
+            pointsMsg,
+            mascotMsg,
+          }),
+          [{ text: t('cam_great'), onPress: () => navigation.goBack() }]
         );
       } else {
         Alert.alert(
-          '✅ İlaç Dozu Doğrulandı',
-          `İlaç başarıyla doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\nBugünkü doz: ${currentDoses} / ${targetDoses} tamamlandı.\n\n${pointsMsg}\n\n${mascotMsg}`,
-          [{ text: 'Tamam', onPress: () => navigation.goBack() }]
+          t('cam_med_verified_title'),
+          t('cam_med_verified_msg', {
+            detected: detectedName ? ` (${detectedName})` : '',
+            done: currentDoses,
+            target: targetDoses,
+            pointsMsg,
+            mascotMsg,
+          }),
+          [{ text: t('ok'), onPress: () => navigation.goBack() }]
         );
       }
     } else {
@@ -334,16 +346,31 @@ export default function CameraProofScreen({ route, navigation }) {
 
       if (result.goalReached) {
         Alert.alert(
-          '🎉 Günlük Su Hedefi Tamamlandı!',
-          `Su kabı doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\n+${amountMl} ml eklendi.\nBugünkü toplam: ${totalIntake} L / ${target} L\n\n${pointsMsg}\n\n${mascotMsg}`,
-          [{ text: 'Harika!', onPress: () => navigation.goBack() }]
+          t('cam_water_goal_title'),
+          t('cam_water_goal_msg', {
+            detected: detectedName ? ` (${detectedName})` : '',
+            ml: amountMl,
+            done: totalIntake,
+            target,
+            pointsMsg,
+            mascotMsg,
+          }),
+          [{ text: t('cam_great'), onPress: () => navigation.goBack() }]
         );
       } else {
         const remaining = (target - totalIntake).toFixed(2);
         Alert.alert(
-          '✅ Su Kanıtı Doğrulandı',
-          `Su kabı başarıyla doğrulandı${detectedName ? ` (${detectedName})` : ''}.\n\n+${amountMl} ml kaydedildi.\nBugünkü toplam: ${totalIntake} L / ${target} L (Kalan: ${remaining} L)\n\n${pointsMsg}\n\n${mascotMsg}`,
-          [{ text: 'Tamam', onPress: () => navigation.goBack() }]
+          t('cam_water_verified_title'),
+          t('cam_water_verified_msg', {
+            detected: detectedName ? ` (${detectedName})` : '',
+            ml: amountMl,
+            done: totalIntake,
+            target,
+            remaining,
+            pointsMsg,
+            mascotMsg,
+          }),
+          [{ text: t('ok'), onPress: () => navigation.goBack() }]
         );
       }
     }
@@ -363,13 +390,13 @@ export default function CameraProofScreen({ route, navigation }) {
             <View style={styles.previewHeader}>
               <Text style={styles.previewTitle}>
                 {proofType === 'mandatory'
-                  ? (isMedication ? '💊 Zorunlu İlaç Doğrulaması' : '💧 Zorunlu Su Doğrulaması')
-                  : (isMedication ? '💊 Ek İlaç Doğrulaması' : '💧 Ek Su Doğrulaması')}
+                  ? (isMedication ? t('cam_mandatory_med') : t('cam_mandatory_water'))
+                  : (isMedication ? t('cam_extra_med') : t('cam_extra_water'))}
               </Text>
               <Text style={styles.previewSubtitle}>
                 {proofType === 'mandatory'
-                  ? 'Zamanında: +20, Sıfır erteleme: +15, Hedef: +35 puan (2x aktifse çarpılır).'
-                  : 'Ek Kanıt: +10 puan (Günde en fazla 5 kez, 2x bonus uygulanmaz).'}
+                  ? t('cam_mandatory_sub')
+                  : t('cam_extra_sub')}
               </Text>
             </View>
 
@@ -396,7 +423,7 @@ export default function CameraProofScreen({ route, navigation }) {
                   </View>
                 ) : (
                   <Text style={styles.verifyBtnText} numberOfLines={1} adjustsFontSizeToFit>
-                    {isMedication ? '✓ İlacı Doğrula' : `✓ Doğrula (+${Math.round(portionLiters * 1000)} ml)`}
+                    {isMedication ? t('cam_verify_med_btn') : t('cam_verify_water_btn', { ml: Math.round(portionLiters * 1000) })}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -438,7 +465,7 @@ export default function CameraProofScreen({ route, navigation }) {
                   numberOfLines={1}
                   ellipsizeMode="tail"
                 >
-                  {proofType === 'mandatory' ? '🚨 Zorunlu' : '✨ Ek Kanıt'} • {habitTitle || (isMedication ? 'İlaç' : 'Su')}
+                  {proofType === 'mandatory' ? t('cam_badge_mandatory') : t('cam_badge_extra')} • {habitTitle || (isMedication ? t('cam_default_med') : t('cam_default_water'))}
                 </Text>
               </View>
 
@@ -464,8 +491,8 @@ export default function CameraProofScreen({ route, navigation }) {
               <View style={styles.focusFrame}>
                 <Text style={styles.frameHint}>
                   {isMedication
-                    ? 'İlaç kutusunu veya tableti çerçeveye alın'
-                    : 'Su bardağı veya matarayı çerçeveye alın'}
+                    ? t('cam_frame_med')
+                    : t('cam_frame_water')}
                 </Text>
               </View>
             </View>

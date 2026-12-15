@@ -43,25 +43,25 @@ export default function WidgetShopScreen() {
     if (isUnlocked) {
       const updated = await setActiveWidget(tier.id);
       setProfile(updated);
-      Alert.alert('Başarılı', `"${tier.name}" aktif maskot olarak ayarlandı.`);
+      Alert.alert(t('common_success'), t('shop_mascot_activated', { name: tier.name }));
     } else {
       Alert.alert(
-        'Maskot Kilidini Aç',
-        `"${tier.name}" için ${tier.cost} puan harcamak istiyor musunuz? (Mevcut puanınız: ${profile?.totalScore || 0})`,
+        t('shop_unlock_title'),
+        t('shop_unlock_msg', { name: tier.name, cost: tier.cost, score: profile?.totalScore || 0 }),
         [
-          { text: 'Vazgeç', style: 'cancel' },
+          { text: t('cancel'), style: 'cancel' },
           {
-            text: 'Kilidi Aç',
+            text: t('shop_unlock_btn'),
             onPress: async () => {
               try {
                 const updated = await unlockWidget(tier.id, tier.cost);
                 setProfile(updated);
                 Alert.alert(
-                  '🎉 Tebrikler!',
-                  `"${tier.name}" kilidi açıldı ve aktif edildi!`
+                  t('shop_congrats_title'),
+                  t('shop_congrats_msg', { name: tier.name })
                 );
               } catch (e) {
-                Alert.alert('İşlem Başarısız', e.message);
+                Alert.alert(t('shop_action_failed'), e.message);
               }
             },
           },
@@ -84,7 +84,7 @@ export default function WidgetShopScreen() {
               {item.name}
             </Text>
             <Text style={[styles.tierType, isWater ? styles.tierTypeWater : styles.tierTypeHealth]}>
-              {isWater ? '💧 Çiçek Sulama' : '🧸 Şifa Maskotu'}
+              {isWater ? t('shop_category_water') : t('shop_category_med')}
             </Text>
           </View>
 

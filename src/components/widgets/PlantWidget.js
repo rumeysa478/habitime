@@ -90,12 +90,12 @@ export default function PlantWidget({
 
   if (percent >= 90) {
     stage = 4;
-    stageTitle = '🌸 Çiçek Açmış Bitki';
-    stageDescription = 'Günlük su hedefine ulaşıldı!';
+    stageTitle = t('plant_stage_3_title');
+    stageDescription = t('plant_stage_3_desc');
   } else if (percent >= 55) {
     stage = 3;
-    stageTitle = '🌿 Canlı ve Gür Fidan';
-    stageDescription = 'Düzenli su içtikçe yaprakları parlıyor.';
+    stageTitle = t('plant_stage_2_title');
+    stageDescription = t('plant_stage_2_desc');
   } else if (percent >= 25) {
     stage = 2;
     stageTitle = t('plant_stage_1_title');
@@ -105,7 +105,12 @@ export default function PlantWidget({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `🌱 Habitime Bitkim büyüyor! Bugün ${Number(totalIntake).toFixed(2)} / ${Number(targetIntake).toFixed(2)} L su içtim ve bitkim %${percent} aşamasına ulaştı! Sağlık Puanı: %${health} 💧 Sen de bana katıl!`,
+        message: t('plant_share_message', {
+          intake: Number(totalIntake).toFixed(2),
+          target: Number(targetIntake).toFixed(2),
+          percent,
+          health,
+        }),
       });
     } catch (e) {
       console.warn('Paylaşım hatası:', e);

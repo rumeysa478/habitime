@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiConnectFriend, apiTransferPoints } from './api';
+import { translate } from '../context/LanguageContext';
 
 const USER_PROFILE_KEY = '@habitime_user_profile';
 
@@ -258,16 +259,16 @@ export const sendPointsToFriend = async (friendId, amount = 25) => {
     const pts = parseInt(amount, 10);
 
     if (isNaN(pts) || pts <= 0) {
-      throw new Error('Geçerli bir puan miktarı girin.');
+      throw new Error(translate('err_invalid_points'));
     }
 
     if (profile.totalScore < pts) {
-      throw new Error(`Yetersiz puan! Mevcut puanınız: ${profile.totalScore}`);
+      throw new Error(translate('err_insufficient_points_current', { current: profile.totalScore }));
     }
 
     const friendIndex = (profile.friends || []).findIndex((f) => f.id === friendId);
     if (friendIndex === -1) {
-      throw new Error('Arkadaş bulunamadı.');
+      throw new Error(translate('err_friend_not_found'));
     }
 
     const friend = profile.friends[friendIndex];
@@ -314,13 +315,13 @@ export const addFriend = async (friendCodeOrName) => {
     const profile = await getUserProfile();
     const query = friendCodeOrName.trim().toUpperCase();
 
-    if (!query) throw new Error('Arkadaş kodu veya kullanıcı adı girin.');
-    if (query === profile.friendCode) throw new Error('Kendi kodunuzu ekleyemezsiniz!');
+    if (!query) throw new Error(translate('err_enter_friend_code'));
+    if (query === profile.friendCode) throw new Error(translate('err_cannot_add_self'));
 
     const alreadyAdded = (profile.friends || []).some(
       (f) => f.friendCode.toUpperCase() === query || f.username.toUpperCase() === query
     );
-    if (alreadyAdded) throw new Error('Bu kullanıcı zaten listenizde ekli.');
+    if (alreadyAdded) throw new Error(translate('err_friend_already_added'));
 
     // Backend'e bağlanmayı dene (varsa)
     try {
@@ -338,7 +339,7 @@ export const addFriend = async (friendCodeOrName) => {
       widgetStatus: {
         tierId: 'flower_tier_1',
         health: Math.floor(40 + Math.random() * 50),
-        label: 'Gelişiyor 🌿',
+        label: translate('lb_status_developing'),
       },
     };
 
@@ -358,7 +359,7 @@ export const unlockWidget = async (widgetId, cost) => {
   try {
     const profile = await getUserProfile();
     if (profile.totalScore < cost) {
-      throw new Error(`Yetersiz puan! Gereken: ${cost}, Mevcut: ${profile.totalScore}`);
+      throw new Error(translate('err_insufficient_points_widget', { cost, current: profile.totalScore }));
     }
 
     if (profile.unlockedWidgets.includes(widgetId)) {
